@@ -26,6 +26,7 @@ import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Videocam
 import androidx.compose.material.icons.filled.WavingHand
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
@@ -42,6 +43,7 @@ import androidx.compose.material3.TabRow
 import androidx.compose.material3.TabRowDefaults.SecondaryIndicator
 import androidx.compose.material3.TabRowDefaults.tabIndicatorOffset
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -56,17 +58,17 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.example.data.UserProfile
-import com.example.ui.components.GenderAgePill
-import com.example.ui.components.VipAnimatedAvatar
-import com.example.ui.components.VipOrRoleBadge
-import com.example.ui.theme.CardBorderPink
-import com.example.ui.theme.CardWhite
-import com.example.ui.theme.RosePrimary
-import com.example.ui.theme.RoseSoftContainer
-import com.example.ui.theme.RoyalPurple
-import com.example.ui.theme.TextBerry
-import com.example.ui.theme.TextMutedPlum
+import com.lunaparty.shared.data.UserProfile
+import com.lunaparty.shared.ui.components.GenderAgePill
+import com.lunaparty.shared.ui.components.VipAnimatedAvatar
+import com.lunaparty.shared.ui.components.VipOrRoleBadge
+import com.lunaparty.shared.ui.theme.CardBorderPink
+import com.lunaparty.shared.ui.theme.CardWhite
+import com.lunaparty.shared.ui.theme.RosePrimary
+import com.lunaparty.shared.ui.theme.RoseSoftContainer
+import com.lunaparty.shared.ui.theme.RoyalPurple
+import com.lunaparty.shared.ui.theme.TextBerry
+import com.lunaparty.shared.ui.theme.TextMutedPlum
 
 @Composable
 fun HomeDiscoveryScreen(
@@ -82,7 +84,6 @@ fun HomeDiscoveryScreen(
     var showSearch by remember { mutableStateOf(false) }
     var searchQuery by remember { mutableStateOf("") }
     var showFilter by remember { mutableStateOf(false) }
-    // Gender-based discovery: Male users primarily see Female profiles
     var genderFilter by remember(currentUser.gender) {
         mutableStateOf(if (currentUser.gender == "MALE") "FEMALE" else "ALL")
     }
@@ -106,7 +107,7 @@ fun HomeDiscoveryScreen(
             }
             .let { list ->
                 when (selectedTab) {
-                    1 -> list.sortedByDescending { it.createdAt?.seconds ?: 0L }
+                    1 -> list.sortedByDescending { it.createdAtMs }
                     2 -> list.sortedByDescending { it.vipLevel }
                     else -> list.sortedWith(
                         compareByDescending<UserProfile> {
@@ -119,7 +120,6 @@ fun HomeDiscoveryScreen(
     }
 
     Column(modifier = Modifier.fillMaxSize()) {
-        // Top tabs + search & filter icons
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -155,16 +155,10 @@ fun HomeDiscoveryScreen(
                     )
                 }
             }
-            IconButton(
-                onClick = { showSearch = !showSearch },
-                modifier = Modifier.testTag("home_search_button")
-            ) {
+            IconButton(onClick = { showSearch = !showSearch }, modifier = Modifier.testTag("home_search_button")) {
                 Icon(Icons.Filled.Search, contentDescription = "Search users", tint = TextBerry)
             }
-            IconButton(
-                onClick = { showFilter = !showFilter },
-                modifier = Modifier.testTag("home_filter_button")
-            ) {
+            IconButton(onClick = { showFilter = !showFilter }, modifier = Modifier.testTag("home_filter_button")) {
                 Icon(Icons.Filled.FilterList, contentDescription = "Filter discovery", tint = TextBerry)
             }
         }
@@ -215,13 +209,10 @@ fun HomeDiscoveryScreen(
                         modifier = Modifier.padding(24.dp),
                         horizontalAlignment = Alignment.CenterHorizontally
                     ) {
-                        Text(
-                            text = "No Live Users Found",
-                            style = MaterialTheme.typography.titleLarge.copy(color = TextBerry)
-                        )
+                        Text("No Live Users Found", style = MaterialTheme.typography.titleLarge.copy(color = TextBerry))
                         Spacer(Modifier.height(6.dp))
                         Text(
-                            text = "Verified users joining LunaParty appear here in real time.",
+                            "Verified users joining LunaParty appear here in real time.",
                             style = MaterialTheme.typography.bodyMedium.copy(color = TextMutedPlum)
                         )
                     }
@@ -247,7 +238,7 @@ fun HomeDiscoveryScreen(
     }
 
     relationshipTarget?.let { partner ->
-        androidx.compose.material3.AlertDialog(
+        AlertDialog(
             onDismissRequest = { relationshipTarget = null },
             title = { Text("Relationship with ${partner.displayName}") },
             text = {
@@ -267,9 +258,7 @@ fun HomeDiscoveryScreen(
                 }
             },
             confirmButton = {
-                androidx.compose.material3.TextButton(onClick = { relationshipTarget = null }) {
-                    Text("Close")
-                }
+                TextButton(onClick = { relationshipTarget = null }) { Text("Close") }
             }
         )
     }
@@ -307,36 +296,26 @@ private fun DiscoveryUserCard(
                 online = user.online,
                 size = 60.dp
             )
-
             Spacer(Modifier.width(12.dp))
-
             Column(modifier = Modifier.weight(1f)) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp)
-                ) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     Text(
                         text = user.displayName,
-                        style = MaterialTheme.typography.titleMedium.copy(
-                            color = TextBerry,
-                            fontWeight = FontWeight.Bold
-                        ),
+                        style = MaterialTheme.typography.titleMedium.copy(color = TextBerry, fontWeight = FontWeight.Bold),
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.weight(1f, fill = false)
                     )
-                    GenderAgePill(gender = user.gender, age = user.age)
+                    if (user.gender != "ADMIN") {
+                        GenderAgePill(gender = user.gender, age = user.age)
+                    }
                 }
-
                 Spacer(Modifier.height(4.dp))
                 VipOrRoleBadge(vipLevel = user.vipLevel, activeBadge = user.activeBadge)
 
                 if (user.relationshipStatus.isNotBlank()) {
                     Spacer(Modifier.height(4.dp))
-                    Surface(
-                        color = RoseSoftContainer,
-                        shape = RoundedCornerShape(50)
-                    ) {
+                    Surface(color = RoseSoftContainer, shape = RoundedCornerShape(50)) {
                         Text(
                             text = "💞 ${user.relationshipStatus} ${user.relationshipPartnerName}",
                             color = RosePrimary,
@@ -349,19 +328,10 @@ private fun DiscoveryUserCard(
 
                 Spacer(Modifier.height(4.dp))
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(
-                        imageVector = Icons.Filled.LocationOn,
-                        contentDescription = null,
-                        tint = TextMutedPlum,
-                        modifier = Modifier.size(13.dp)
-                    )
+                    Icon(Icons.Filled.LocationOn, contentDescription = null, tint = TextMutedPlum, modifier = Modifier.size(13.dp))
                     Spacer(Modifier.width(2.dp))
-                    Text(
-                        text = "${"%.1f".format(user.distanceKm)} km",
-                        style = MaterialTheme.typography.labelSmall.copy(color = TextMutedPlum)
-                    )
+                    Text("${"%.1f".format(user.distanceKm)} km", style = MaterialTheme.typography.labelSmall.copy(color = TextMutedPlum))
                 }
-
                 Spacer(Modifier.height(4.dp))
                 Text(
                     text = user.bio.ifBlank { "Let's hang out in voice party!" },
@@ -400,12 +370,7 @@ private fun DiscoveryUserCard(
                             .size(36.dp)
                             .background(Color(0xFFF5F0FF), RoundedCornerShape(50))
                     ) {
-                        Icon(
-                            imageVector = Icons.Filled.Favorite,
-                            contentDescription = "Set relationship",
-                            tint = RoyalPurple,
-                            modifier = Modifier.size(17.dp)
-                        )
+                        Icon(Icons.Filled.Favorite, contentDescription = "Set relationship", tint = RoyalPurple, modifier = Modifier.size(17.dp))
                     }
                 }
             }

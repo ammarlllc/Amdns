@@ -15,7 +15,6 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -71,20 +70,20 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
-import com.example.data.GiftCatalogItem
-import com.example.data.LunaConstants
-import com.example.data.RoomMessage
-import com.example.data.RoomSeat
-import com.example.data.UserProfile
-import com.example.data.VoiceRoom
-import com.example.ui.components.AnimatedRoomBackgroundLayer
-import com.example.ui.components.RoomJoinAnnouncementRow
-import com.example.ui.components.VipAnimatedAvatar
-import com.example.ui.theme.CrystalCyan
-import com.example.ui.theme.RosePrimary
-import com.example.ui.theme.RoyalPurple
-import com.example.ui.theme.VipGold
-import com.example.ui.theme.VipGoldLight
+import com.lunaparty.shared.data.GiftCatalogItem
+import com.lunaparty.shared.data.LunaConstants
+import com.lunaparty.shared.data.RoomMessage
+import com.lunaparty.shared.data.RoomSeat
+import com.lunaparty.shared.data.UserProfile
+import com.lunaparty.shared.data.VoiceRoom
+import com.lunaparty.shared.ui.components.AnimatedRoomBackgroundLayer
+import com.lunaparty.shared.ui.components.RoomJoinAnnouncementRow
+import com.lunaparty.shared.ui.components.VipAnimatedAvatar
+import com.lunaparty.shared.ui.theme.CrystalCyan
+import com.lunaparty.shared.ui.theme.RosePrimary
+import com.lunaparty.shared.ui.theme.RoyalPurple
+import com.lunaparty.shared.ui.theme.VipGold
+import com.lunaparty.shared.ui.theme.VipGoldLight
 import kotlinx.coroutines.delay
 
 @Composable
@@ -101,7 +100,7 @@ fun LiveRoomScreen(
     onChangeBackground: (String) -> Unit,
     onSendChat: (String) -> Unit,
     onPlayMiniGame: (gameName: String, outcome: String) -> Unit,
-    onSendGift: (recipientId: String, recipientName: String, GiftCatalogItem, onAnim: (GiftCatalogItem) -> Unit) -> Unit
+    onSendGift: (recipientId: String, GiftCatalogItem, onAnim: (GiftCatalogItem) -> Unit) -> Unit
 ) {
     BackHandler { onBack() }
     val context = LocalContext.current
@@ -133,11 +132,7 @@ fun LiveRoomScreen(
                 .imePadding()
                 .padding(horizontal = 14.dp, vertical = 8.dp)
         ) {
-            // Top Room Header
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
+            Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 IconButton(onClick = onBack, modifier = Modifier.testTag("leave_room_button")) {
                     Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Leave room", tint = Color.White)
                 }
@@ -165,14 +160,11 @@ fun LiveRoomScreen(
 
             Spacer(Modifier.height(10.dp))
 
-            // 8-Seat Mic Grid
             LazyVerticalGrid(
                 columns = GridCells.Fixed(4),
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(210.dp)
+                modifier = Modifier.fillMaxWidth().height(210.dp)
             ) {
                 items(seats, key = { it.seatIndex }) { seat ->
                     val isMine = seat.occupantId == currentUser.userId
@@ -224,13 +216,7 @@ fun LiveRoomScreen(
                                     )
                                 }
                             }
-                            Text(
-                                text = seat.occupantName,
-                                color = Color.White,
-                                fontSize = 11.sp,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
+                            Text(seat.occupantName, color = Color.White, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         } else {
                             Box(
                                 modifier = Modifier
@@ -242,11 +228,7 @@ fun LiveRoomScreen(
                             ) {
                                 Icon(Icons.Filled.Mic, contentDescription = "Take seat", tint = Color.White.copy(alpha = 0.8f), modifier = Modifier.size(20.dp))
                             }
-                            Text(
-                                text = "Seat ${seat.seatIndex + 1}",
-                                color = Color.White.copy(alpha = 0.7f),
-                                fontSize = 11.sp
-                            )
+                            Text("Seat ${seat.seatIndex + 1}", color = Color.White.copy(alpha = 0.7f), fontSize = 11.sp)
                         }
                     }
                 }
@@ -254,7 +236,6 @@ fun LiveRoomScreen(
 
             Spacer(Modifier.height(8.dp))
 
-            // Live Room Chat & Join Announcements
             LazyColumn(
                 modifier = Modifier
                     .weight(1f)
@@ -268,10 +249,7 @@ fun LiveRoomScreen(
                     when (msg.type) {
                         "ENTRY" -> RoomJoinAnnouncementRow(msg = msg)
                         "GIFT" -> {
-                            Surface(
-                                color = RosePrimary.copy(alpha = 0.32f),
-                                shape = RoundedCornerShape(12.dp)
-                            ) {
+                            Surface(color = RosePrimary.copy(alpha = 0.32f), shape = RoundedCornerShape(12.dp)) {
                                 Text(
                                     text = "🎁 ${msg.senderName} ${msg.text}",
                                     color = VipGoldLight,
@@ -282,10 +260,7 @@ fun LiveRoomScreen(
                             }
                         }
                         "GAME" -> {
-                            Surface(
-                                color = RoyalPurple.copy(alpha = 0.45f),
-                                shape = RoundedCornerShape(12.dp)
-                            ) {
+                            Surface(color = RoyalPurple.copy(alpha = 0.45f), shape = RoundedCornerShape(12.dp)) {
                                 Text(
                                     text = "${msg.senderName}: ${msg.text}",
                                     color = Color.White,
@@ -296,12 +271,7 @@ fun LiveRoomScreen(
                             }
                         }
                         else -> {
-                            Text(
-                                text = "${msg.senderName}: ${msg.text}",
-                                color = Color.White,
-                                fontSize = 13.sp,
-                                modifier = Modifier.padding(vertical = 2.dp)
-                            )
+                            Text("${msg.senderName}: ${msg.text}", color = Color.White, fontSize = 13.sp, modifier = Modifier.padding(vertical = 2.dp))
                         }
                     }
                 }
@@ -309,7 +279,6 @@ fun LiveRoomScreen(
 
             Spacer(Modifier.height(8.dp))
 
-            // Bottom Action Bar: Chat input, Mute button (if seated), Mini-Games, Gifts
             val mySeat = seats.firstOrNull { it.occupantId == currentUser.userId }
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -337,51 +306,33 @@ fun LiveRoomScreen(
                             chatInput = ""
                         }
                     },
-                    modifier = Modifier
-                        .size(44.dp)
-                        .clip(CircleShape)
-                        .background(RosePrimary)
+                    modifier = Modifier.size(44.dp).clip(CircleShape).background(RosePrimary)
                 ) {
                     Icon(Icons.AutoMirrored.Filled.Send, contentDescription = "Send room message", tint = Color.White)
                 }
                 if (mySeat != null) {
                     IconButton(
                         onClick = { onToggleMute(mySeat) },
-                        modifier = Modifier
-                            .size(44.dp)
-                            .clip(CircleShape)
-                            .background(if (mySeat.muted) Color.DarkGray else CrystalCyan)
+                        modifier = Modifier.size(44.dp).clip(CircleShape).background(if (mySeat.muted) Color.DarkGray else CrystalCyan)
                     ) {
-                        Icon(
-                            imageVector = if (mySeat.muted) Icons.Filled.MicOff else Icons.Filled.Mic,
-                            contentDescription = "Toggle mic",
-                            tint = Color.White
-                        )
+                        Icon(if (mySeat.muted) Icons.Filled.MicOff else Icons.Filled.Mic, contentDescription = "Toggle mic", tint = Color.White)
                     }
                 }
                 IconButton(
                     onClick = { showGamesDialog = true },
-                    modifier = Modifier
-                        .size(44.dp)
-                        .clip(CircleShape)
-                        .background(RoyalPurple)
+                    modifier = Modifier.size(44.dp).clip(CircleShape).background(RoyalPurple)
                 ) {
                     Icon(Icons.Filled.Casino, contentDescription = "Mini games", tint = Color.White)
                 }
                 IconButton(
                     onClick = { showGiftSheet = true },
-                    modifier = Modifier
-                        .size(44.dp)
-                        .clip(CircleShape)
-                        .background(VipGold)
-                        .testTag("room_gift_button")
+                    modifier = Modifier.size(44.dp).clip(CircleShape).background(VipGold).testTag("room_gift_button")
                 ) {
                     Icon(Icons.Filled.CardGiftcard, contentDescription = "Send gift", tint = Color.Black)
                 }
             }
         }
 
-        // Animated Gift Celebration Overlay
         AnimatedVisibility(
             visible = activeGiftCelebration != null,
             enter = fadeIn() + scaleIn(),
@@ -392,25 +343,14 @@ fun LiveRoomScreen(
                 Box(
                     modifier = Modifier
                         .clip(RoundedCornerShape(28.dp))
-                        .background(
-                            Brush.horizontalGradient(listOf(RosePrimary, RoyalPurple, VipGold))
-                        )
+                        .background(Brush.horizontalGradient(listOf(RosePrimary, RoyalPurple, VipGold)))
                         .padding(horizontal = 28.dp, vertical = 18.dp),
                     contentAlignment = Alignment.Center
                 ) {
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
                         Text(gift.emoji, fontSize = 52.sp)
-                        Text(
-                            text = "${gift.name} Sent!",
-                            color = Color.White,
-                            fontWeight = FontWeight.ExtraBold,
-                            fontSize = 18.sp
-                        )
-                        Text(
-                            text = "+${gift.diamondsEarned} Diamonds to host",
-                            color = VipGoldLight,
-                            fontSize = 12.sp
-                        )
+                        Text("${gift.name} Sent!", color = Color.White, fontWeight = FontWeight.ExtraBold, fontSize = 18.sp)
+                        Text("+${gift.diamondsEarned} Diamonds to host", color = VipGoldLight, fontSize = 12.sp)
                     }
                 }
             }
@@ -438,9 +378,7 @@ fun LiveRoomScreen(
                                 if (unlocked) showBgPicker = false
                             },
                             enabled = unlocked,
-                            colors = ButtonDefaults.buttonColors(
-                                containerColor = if (room.backgroundTheme == bg) RosePrimary else RoyalPurple
-                            ),
+                            colors = ButtonDefaults.buttonColors(containerColor = if (room.backgroundTheme == bg) RosePrimary else RoyalPurple),
                             modifier = Modifier.fillMaxWidth()
                         ) {
                             Text(if (unlocked) bg else "$bg 🔒 (VIP 5+ / Admin)")
@@ -504,9 +442,7 @@ fun LiveRoomScreen(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .clickable {
-                                    onSendGift(room.hostId, room.hostName, gift) { sent ->
-                                        activeGiftCelebration = sent
-                                    }
+                                    onSendGift(room.hostId, gift) { sent -> activeGiftCelebration = sent }
                                     showGiftSheet = false
                                 }
                         ) {

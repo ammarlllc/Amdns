@@ -24,4 +24,4 @@ dependencyResolutionManagement {
 
 rootProject.name = "LunaParty"
 
-include(":app")
+include(":shared", ":app", ":admin")

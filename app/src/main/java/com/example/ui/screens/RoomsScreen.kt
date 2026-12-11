@@ -67,24 +67,24 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.example.R
-import com.example.data.UserProfile
-import com.example.data.VoiceRoom
-import com.example.ui.theme.CardBorderPink
-import com.example.ui.theme.CardWhite
-import com.example.ui.theme.RosePrimary
-import com.example.ui.theme.RoyalPurple
-import com.example.ui.theme.TextBerry
-import com.example.ui.theme.TextMutedPlum
-import com.example.ui.theme.VipGold
-import com.example.ui.theme.VipGoldLight
+import com.lunaparty.shared.R as SharedR
+import com.lunaparty.shared.data.UserProfile
+import com.lunaparty.shared.data.VoiceRoom
+import com.lunaparty.shared.ui.theme.CardBorderPink
+import com.lunaparty.shared.ui.theme.CardWhite
+import com.lunaparty.shared.ui.theme.RosePrimary
+import com.lunaparty.shared.ui.theme.RoyalPurple
+import com.lunaparty.shared.ui.theme.TextBerry
+import com.lunaparty.shared.ui.theme.TextMutedPlum
+import com.lunaparty.shared.ui.theme.VipGold
+import com.lunaparty.shared.ui.theme.VipGoldLight
 
 @Composable
 fun RoomsScreen(
     currentUser: UserProfile,
     rooms: List<VoiceRoom>,
     onEnterRoom: (VoiceRoom) -> Unit,
-    onCreateRoom: (title: String, bio: String, category: String, bgTheme: String) -> Unit,
+    onCreateRoom: (title: String, category: String, bgTheme: String) -> Unit,
     onOpenEventCenter: () -> Unit,
     onOpenLeaderboard: () -> Unit
 ) {
@@ -97,28 +97,20 @@ fun RoomsScreen(
 
     val filteredRooms = remember(rooms, selectedTopTab, selectedCategory, searchQuery) {
         rooms
-            .filter { room ->
-                when (selectedTopTab) {
-                    1 -> room.category == "Video"
-                    else -> true
-                }
-            }
-            .filter { room ->
-                selectedCategory == "All" || room.category.equals(selectedCategory, ignoreCase = true)
-            }
+            .filter { room -> if (selectedTopTab == 1) room.category == "Video" else true }
+            .filter { room -> selectedCategory == "All" || room.category.equals(selectedCategory, ignoreCase = true) }
             .filter { room ->
                 searchQuery.isBlank() ||
                     room.title.contains(searchQuery, ignoreCase = true) ||
                     room.hostName.contains(searchQuery, ignoreCase = true)
             }
             .let { list ->
-                if (selectedTopTab == 2) list.sortedByDescending { it.createdAt?.seconds ?: 0L }
+                if (selectedTopTab == 2) list.sortedByDescending { it.createdAtMs }
                 else list.sortedByDescending { it.listenerCount }
             }
     }
 
     Column(modifier = Modifier.fillMaxSize()) {
-        // Top tabs + Search, Globe, Create-Room, Leaderboard Trophy icons
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -162,9 +154,7 @@ fun RoomsScreen(
             }
             IconButton(
                 onClick = { showCreateDialog = true },
-                modifier = Modifier
-                    .size(38.dp)
-                    .testTag("create_room_button")
+                modifier = Modifier.size(38.dp).testTag("create_room_button")
             ) {
                 Icon(Icons.Filled.AddCircleOutline, contentDescription = "Create Voice Room", tint = RosePrimary)
             }
@@ -180,9 +170,7 @@ fun RoomsScreen(
                 placeholder = { Text("Search live voice rooms...") },
                 singleLine = true,
                 shape = RoundedCornerShape(50),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 6.dp)
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp)
             )
         }
 
@@ -191,18 +179,14 @@ fun RoomsScreen(
             verticalArrangement = Arrangement.spacedBy(12.dp),
             modifier = Modifier.fillMaxSize()
         ) {
-            // Top Event Center Banner
             item {
                 Card(
                     shape = RoundedCornerShape(22.dp),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(118.dp)
-                        .clickable(onClick = onOpenEventCenter)
+                    modifier = Modifier.fillMaxWidth().height(118.dp).clickable(onClick = onOpenEventCenter)
                 ) {
                     Box(modifier = Modifier.fillMaxSize()) {
                         Image(
-                            painter = painterResource(id = R.drawable.img_event_banner),
+                            painter = painterResource(id = SharedR.drawable.img_event_banner),
                             contentDescription = "Event Center Banner",
                             contentScale = ContentScale.Crop,
                             modifier = Modifier.fillMaxSize()
@@ -210,38 +194,20 @@ fun RoomsScreen(
                         Box(
                             modifier = Modifier
                                 .fillMaxSize()
-                                .background(
-                                    Brush.horizontalGradient(
-                                        listOf(Color(0x99301032), Color.Transparent)
-                                    )
-                                )
+                                .background(Brush.horizontalGradient(listOf(Color(0x99301032), Color.Transparent)))
                                 .padding(16.dp),
                             contentAlignment = Alignment.CenterStart
                         ) {
                             Column {
-                                Text(
-                                    text = "EVENT CENTER",
-                                    color = VipGoldLight,
-                                    fontSize = 11.sp,
-                                    fontWeight = FontWeight.ExtraBold
-                                )
-                                Text(
-                                    text = "Voice Party Carnival",
-                                    color = Color.White,
-                                    style = MaterialTheme.typography.titleLarge
-                                )
-                                Text(
-                                    text = "Win VIP frames & Diamonds",
-                                    color = Color.White.copy(alpha = 0.9f),
-                                    fontSize = 12.sp
-                                )
+                                Text("EVENT CENTER", color = VipGoldLight, fontSize = 11.sp, fontWeight = FontWeight.ExtraBold)
+                                Text("Voice Party Carnival", color = Color.White, style = MaterialTheme.typography.titleLarge)
+                                Text("Win VIP frames & Diamonds", color = Color.White.copy(alpha = 0.9f), fontSize = 12.sp)
                             }
                         }
                     }
                 }
             }
 
-            // Promotional Horizontal Slider Banner
             item {
                 val promos = listOf(
                     Triple("VIP 5+ Animated Frames", "Unlock glowing room backgrounds & entry effects", Brush.horizontalGradient(listOf(VipGold, RosePrimary))),
@@ -267,15 +233,10 @@ fun RoomsScreen(
                 }
             }
 
-            // Category Pills
             item {
                 LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     items(listOf("All", "Chat", "Families", "Friendship", "Trending")) { cat ->
-                        FilterChip(
-                            selected = selectedCategory == cat,
-                            onClick = { selectedCategory = cat },
-                            label = { Text(cat) }
-                        )
+                        FilterChip(selected = selectedCategory == cat, onClick = { selectedCategory = cat }, label = { Text(cat) })
                     }
                 }
             }
@@ -285,28 +246,18 @@ fun RoomsScreen(
                     Card(
                         colors = CardDefaults.cardColors(containerColor = CardWhite),
                         shape = RoundedCornerShape(22.dp),
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .border(1.dp, CardBorderPink, RoundedCornerShape(22.dp))
+                        modifier = Modifier.fillMaxWidth().border(1.dp, CardBorderPink, RoundedCornerShape(22.dp))
                     ) {
-                        Column(
-                            modifier = Modifier.padding(24.dp),
-                            horizontalAlignment = Alignment.CenterHorizontally
-                        ) {
+                        Column(modifier = Modifier.padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                             Text("No Live Rooms Active", style = MaterialTheme.typography.titleLarge.copy(color = TextBerry))
                             Spacer(Modifier.height(6.dp))
-                            Text(
-                                "Start a live voice party room with the + button above!",
-                                style = MaterialTheme.typography.bodyMedium.copy(color = TextMutedPlum)
-                            )
+                            Text("Start a live voice party room with the + button above!", style = MaterialTheme.typography.bodyMedium.copy(color = TextMutedPlum))
                             Spacer(Modifier.height(12.dp))
                             Button(
                                 onClick = { showCreateDialog = true },
                                 colors = ButtonDefaults.buttonColors(containerColor = RosePrimary),
                                 shape = RoundedCornerShape(50)
-                            ) {
-                                Text("Create Voice Room")
-                            }
+                            ) { Text("Create Voice Room") }
                         }
                     }
                 }
@@ -320,7 +271,6 @@ fun RoomsScreen(
 
     if (showCreateDialog) {
         var title by remember { mutableStateOf("${currentUser.displayName}'s Party Room") }
-        var bio by remember { mutableStateOf("Chill vibes, music & open mic seats!") }
         var category by remember { mutableStateOf("Chat") }
         var bgTheme by remember { mutableStateOf("DEFAULT") }
         val allowedBgs = listOf("DEFAULT") +
@@ -333,7 +283,6 @@ fun RoomsScreen(
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     OutlinedTextField(value = title, onValueChange = { title = it }, label = { Text("Room Title") }, singleLine = true)
-                    OutlinedTextField(value = bio, onValueChange = { bio = it }, label = { Text("Host Bio / Topic") }, singleLine = true)
                     Text("Category", style = MaterialTheme.typography.labelLarge)
                     LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         items(listOf("Chat", "Families", "Friendship", "Trending", "Video")) { cat ->
@@ -351,17 +300,13 @@ fun RoomsScreen(
             confirmButton = {
                 Button(
                     onClick = {
-                        onCreateRoom(title, bio, category, bgTheme)
+                        onCreateRoom(title, category, bgTheme)
                         showCreateDialog = false
                     },
                     colors = ButtonDefaults.buttonColors(containerColor = RosePrimary)
-                ) {
-                    Text("Go Live")
-                }
+                ) { Text("Go Live") }
             },
-            dismissButton = {
-                TextButton(onClick = { showCreateDialog = false }) { Text("Cancel") }
-            }
+            dismissButton = { TextButton(onClick = { showCreateDialog = false }) { Text("Cancel") } }
         )
     }
 }
@@ -385,17 +330,12 @@ private fun RoomListCard(room: VoiceRoom, onClick: () -> Unit) {
             .clickable(onClick = onClick)
             .testTag("room_card_${room.id}")
     ) {
-        Row(
-            modifier = Modifier.padding(12.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
+        Row(modifier = Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
             Image(
-                painter = painterResource(id = R.drawable.img_room_cover),
+                painter = painterResource(id = SharedR.drawable.img_room_cover),
                 contentDescription = "${room.title} cover",
                 contentScale = ContentScale.Crop,
-                modifier = Modifier
-                    .size(82.dp)
-                    .clip(RoundedCornerShape(18.dp))
+                modifier = Modifier.size(82.dp).clip(RoundedCornerShape(18.dp))
             )
             Spacer(Modifier.width(12.dp))
             Column(modifier = Modifier.weight(1f)) {
@@ -418,41 +358,16 @@ private fun RoomListCard(room: VoiceRoom, onClick: () -> Unit) {
                     }
                 }
                 Spacer(Modifier.height(4.dp))
-                Text(
-                    text = room.hostBio,
-                    style = MaterialTheme.typography.bodyMedium.copy(color = TextMutedPlum),
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
+                Text(room.hostBio, style = MaterialTheme.typography.bodyMedium.copy(color = TextMutedPlum), maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Spacer(Modifier.height(8.dp))
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
+                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                     Surface(color = Color(0xFFF3EBFF), shape = RoundedCornerShape(50)) {
-                        Text(
-                            text = room.category,
-                            color = RoyalPurple,
-                            fontSize = 11.sp,
-                            fontWeight = FontWeight.SemiBold,
-                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 3.dp)
-                        )
+                        Text(room.category, color = RoyalPurple, fontSize = 11.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(horizontal = 10.dp, vertical = 3.dp))
                     }
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(
-                            imageVector = Icons.Filled.GraphicEq,
-                            contentDescription = "Active listeners",
-                            tint = RosePrimary.copy(alpha = waveAlpha),
-                            modifier = Modifier.size(16.dp)
-                        )
+                        Icon(Icons.Filled.GraphicEq, contentDescription = "Active listeners", tint = RosePrimary.copy(alpha = waveAlpha), modifier = Modifier.size(16.dp))
                         Spacer(Modifier.width(4.dp))
-                        Text(
-                            text = "${room.listenerCount}",
-                            color = RosePrimary,
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 13.sp
-                        )
+                        Text("${room.listenerCount}", color = RosePrimary, fontWeight = FontWeight.Bold, fontSize = 13.sp)
                     }
                 }
             }

@@ -25,7 +25,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
-import androidx.compose.material.icons.filled.AdminPanelSettings
+import androidx.compose.material.icons.automirrored.filled.Logout
 import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.Business
 import androidx.compose.material.icons.filled.Casino
@@ -36,7 +36,6 @@ import androidx.compose.material.icons.filled.Diversity3
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Event
 import androidx.compose.material.icons.filled.Groups
-import androidx.compose.material.icons.automirrored.filled.Logout
 import androidx.compose.material.icons.filled.MonetizationOn
 import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material.icons.filled.WorkspacePremium
@@ -70,36 +69,34 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.example.R
-import com.example.data.ProfileVisitor
-import com.example.data.UserProfile
-import com.example.ui.components.GenderAgePill
-import com.example.ui.components.VipAnimatedAvatar
-import com.example.ui.components.VipOrRoleBadge
-import com.example.ui.theme.CardBorderPink
-import com.example.ui.theme.CardWhite
-import com.example.ui.theme.DiamondCyan
-import com.example.ui.theme.ErrorCrimson
-import com.example.ui.theme.RosePrimary
-import com.example.ui.theme.RoseSoftContainer
-import com.example.ui.theme.RoyalPurple
-import com.example.ui.theme.TextBerry
-import com.example.ui.theme.TextMutedPlum
-import com.example.ui.theme.VipGold
-import com.example.ui.theme.VipGoldDark
-import com.example.ui.theme.VipGoldLight
+import com.lunaparty.shared.R as SharedR
+import com.lunaparty.shared.data.ProfileVisitor
+import com.lunaparty.shared.data.UserProfile
+import com.lunaparty.shared.ui.components.GenderAgePill
+import com.lunaparty.shared.ui.components.VipAnimatedAvatar
+import com.lunaparty.shared.ui.components.VipOrRoleBadge
+import com.lunaparty.shared.ui.theme.CardBorderPink
+import com.lunaparty.shared.ui.theme.CardWhite
+import com.lunaparty.shared.ui.theme.DiamondCyan
+import com.lunaparty.shared.ui.theme.ErrorCrimson
+import com.lunaparty.shared.ui.theme.RosePrimary
+import com.lunaparty.shared.ui.theme.RoseSoftContainer
+import com.lunaparty.shared.ui.theme.RoyalPurple
+import com.lunaparty.shared.ui.theme.TextBerry
+import com.lunaparty.shared.ui.theme.TextMutedPlum
+import com.lunaparty.shared.ui.theme.VipGold
+import com.lunaparty.shared.ui.theme.VipGoldDark
+import com.lunaparty.shared.ui.theme.VipGoldLight
 
 @Composable
 fun MeDashboardScreen(
     currentUser: UserProfile,
-    isAdmin: Boolean,
     visitors: List<ProfileVisitor>,
     onUpdateProfile: (name: String, bio: String, age: Long, avatarUrl: String) -> Unit,
     onOpenRecharge: () -> Unit,
     onOpenAgency: () -> Unit,
     onOpenCredits: () -> Unit,
     onOpenEventCenter: () -> Unit,
-    onOpenAdminPortal: () -> Unit,
     onSignOut: () -> Unit
 ) {
     var showEditDialog by remember { mutableStateOf(false) }
@@ -113,14 +110,11 @@ fun MeDashboardScreen(
         verticalArrangement = Arrangement.spacedBy(14.dp),
         modifier = Modifier.fillMaxSize()
     ) {
-        // 1. Top Profile Header
         item {
             Card(
                 colors = CardDefaults.cardColors(containerColor = CardWhite),
                 shape = RoundedCornerShape(26.dp),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .border(1.dp, CardBorderPink, RoundedCornerShape(26.dp))
+                modifier = Modifier.fillMaxWidth().border(1.dp, CardBorderPink, RoundedCornerShape(26.dp))
             ) {
                 Column(modifier = Modifier.padding(18.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -134,14 +128,8 @@ fun MeDashboardScreen(
                         )
                         Spacer(Modifier.width(14.dp))
                         Column(modifier = Modifier.weight(1f)) {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(6.dp)
-                            ) {
-                                Text(
-                                    text = currentUser.displayName,
-                                    style = MaterialTheme.typography.headlineSmall.copy(color = TextBerry)
-                                )
+                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                Text(currentUser.displayName, style = MaterialTheme.typography.headlineSmall.copy(color = TextBerry))
                                 if (currentUser.gender != "ADMIN") {
                                     GenderAgePill(gender = currentUser.gender, age = currentUser.age)
                                 }
@@ -163,30 +151,17 @@ fun MeDashboardScreen(
                             Spacer(Modifier.height(6.dp))
                             Row(
                                 verticalAlignment = Alignment.CenterVertically,
-                                modifier = Modifier
-                                    .clip(RoundedCornerShape(50))
-                                    .clickable { showEditDialog = true }
-                                    .padding(vertical = 2.dp)
+                                modifier = Modifier.clip(RoundedCornerShape(50)).clickable { showEditDialog = true }.padding(vertical = 2.dp)
                             ) {
                                 Icon(Icons.Filled.Edit, contentDescription = null, tint = RosePrimary, modifier = Modifier.size(14.dp))
                                 Spacer(Modifier.width(4.dp))
-                                Text(
-                                    text = "View or edit profile",
-                                    color = RosePrimary,
-                                    fontWeight = FontWeight.SemiBold,
-                                    fontSize = 13.sp
-                                )
+                                Text("View or edit profile", color = RosePrimary, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
                             }
                         }
                     }
 
                     Spacer(Modifier.height(16.dp))
-
-                    // Stats Row: Following, Friends, Followers
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceEvenly
-                    ) {
+                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
                         ProfileStatColumn("Following", currentUser.followingCount)
                         ProfileStatColumn("Friends", currentUser.friendsCount)
                         ProfileStatColumn("Followers", currentUser.followersCount)
@@ -195,12 +170,8 @@ fun MeDashboardScreen(
             }
         }
 
-        // 2. Recharge + Gold VIP/SVIP + Aristocracy Cards
         item {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 Card(
                     colors = CardDefaults.cardColors(containerColor = CardWhite),
                     shape = RoundedCornerShape(22.dp),
@@ -212,9 +183,7 @@ fun MeDashboardScreen(
                         .testTag("me_recharge_card")
                 ) {
                     Column(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .padding(14.dp),
+                        modifier = Modifier.fillMaxSize().padding(14.dp),
                         verticalArrangement = Arrangement.SpaceBetween
                     ) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -222,10 +191,7 @@ fun MeDashboardScreen(
                             Spacer(Modifier.width(6.dp))
                             Text("Recharge", fontWeight = FontWeight.Bold, color = TextBerry)
                         }
-                        Text(
-                            text = "${currentUser.coins} Coins",
-                            style = MaterialTheme.typography.titleLarge.copy(color = RosePrimary)
-                        )
+                        Text("${currentUser.coins} Coins", style = MaterialTheme.typography.titleLarge.copy(color = RosePrimary))
                     }
                 }
 
@@ -238,10 +204,7 @@ fun MeDashboardScreen(
                         .clickable { showVipInfoDialog = true }
                         .padding(14.dp)
                 ) {
-                    Column(
-                        modifier = Modifier.fillMaxSize(),
-                        verticalArrangement = Arrangement.SpaceBetween
-                    ) {
+                    Column(modifier = Modifier.fillMaxSize(), verticalArrangement = Arrangement.SpaceBetween) {
                         Icon(Icons.Filled.WorkspacePremium, contentDescription = "VIP", tint = Color.White)
                         Column {
                             Text("VIP / SVIP", color = Color.White, fontWeight = FontWeight.ExtraBold, fontSize = 15.sp)
@@ -258,16 +221,13 @@ fun MeDashboardScreen(
                         .clickable { showVipInfoDialog = true }
                 ) {
                     Image(
-                        painter = painterResource(id = R.drawable.img_vip_banner),
+                        painter = painterResource(id = SharedR.drawable.img_vip_banner),
                         contentDescription = "Aristocracy",
                         contentScale = ContentScale.Crop,
                         modifier = Modifier.fillMaxSize()
                     )
                     Box(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .background(Color.Black.copy(alpha = 0.42f))
-                            .padding(12.dp),
+                        modifier = Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.42f)).padding(12.dp),
                         contentAlignment = Alignment.BottomStart
                     ) {
                         Text("Aristocracy", color = VipGoldLight, fontWeight = FontWeight.ExtraBold, fontSize = 13.sp)
@@ -276,63 +236,30 @@ fun MeDashboardScreen(
             }
         }
 
-        // 3. General Tools Grid: Diamonds, Visitors (with badge counter), Tasks, Family
         item {
             Card(
                 colors = CardDefaults.cardColors(containerColor = CardWhite),
                 shape = RoundedCornerShape(22.dp),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .border(1.dp, CardBorderPink, RoundedCornerShape(22.dp))
+                modifier = Modifier.fillMaxWidth().border(1.dp, CardBorderPink, RoundedCornerShape(22.dp))
             ) {
                 Column(modifier = Modifier.padding(16.dp)) {
                     Text("General Tools", style = MaterialTheme.typography.titleMedium.copy(color = TextBerry, fontWeight = FontWeight.Bold))
                     Spacer(Modifier.height(12.dp))
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween
-                    ) {
-                        ToolTile(
-                            label = "Diamonds\n${currentUser.diamonds}",
-                            icon = Icons.Filled.Diamond,
-                            tint = DiamondCyan,
-                            badgeCount = 0L,
-                            onClick = onOpenAgency
-                        )
-                        ToolTile(
-                            label = "Visitors",
-                            icon = Icons.Filled.Visibility,
-                            tint = RosePrimary,
-                            badgeCount = currentUser.visitorsCount,
-                            onClick = { showVisitorsDialog = true }
-                        )
-                        ToolTile(
-                            label = "Tasks",
-                            icon = Icons.Filled.CheckCircle,
-                            tint = RoyalPurple,
-                            badgeCount = 0L,
-                            onClick = { showTasksDialog = true }
-                        )
-                        ToolTile(
-                            label = "Family",
-                            icon = Icons.Filled.Diversity3,
-                            tint = VipGoldDark,
-                            badgeCount = 0L,
-                            onClick = onOpenAgency
-                        )
+                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                        ToolTile("Diamonds\n${currentUser.diamonds}", Icons.Filled.Diamond, DiamondCyan, 0L, onOpenAgency)
+                        ToolTile("Visitors", Icons.Filled.Visibility, RosePrimary, currentUser.visitorsCount) { showVisitorsDialog = true }
+                        ToolTile("Tasks", Icons.Filled.CheckCircle, RoyalPurple, 0L) { showTasksDialog = true }
+                        ToolTile("Family", Icons.Filled.Diversity3, VipGoldDark, 0L, onOpenAgency)
                     }
                 }
             }
         }
 
-        // 4. Games Section: Car Tycoon & Ludo
         item {
             Card(
                 colors = CardDefaults.cardColors(containerColor = CardWhite),
                 shape = RoundedCornerShape(22.dp),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .border(1.dp, CardBorderPink, RoundedCornerShape(22.dp))
+                modifier = Modifier.fillMaxWidth().border(1.dp, CardBorderPink, RoundedCornerShape(22.dp))
             ) {
                 Column(modifier = Modifier.padding(16.dp)) {
                     Text("Games", style = MaterialTheme.typography.titleMedium.copy(color = TextBerry, fontWeight = FontWeight.Bold))
@@ -341,14 +268,9 @@ fun MeDashboardScreen(
                         Surface(
                             color = Color(0xFFFFF3E0),
                             shape = RoundedCornerShape(18.dp),
-                            modifier = Modifier
-                                .weight(1f)
-                                .clickable { showGameDialog = "Car Tycoon" }
+                            modifier = Modifier.weight(1f).clickable { showGameDialog = "Car Tycoon" }
                         ) {
-                            Row(
-                                modifier = Modifier.padding(14.dp),
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
+                            Row(modifier = Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
                                 Icon(Icons.Filled.DirectionsCar, contentDescription = "Car Tycoon", tint = VipGoldDark)
                                 Spacer(Modifier.width(8.dp))
                                 Text("Car Tycoon", fontWeight = FontWeight.Bold, color = TextBerry)
@@ -357,14 +279,9 @@ fun MeDashboardScreen(
                         Surface(
                             color = Color(0xFFF3EBFF),
                             shape = RoundedCornerShape(18.dp),
-                            modifier = Modifier
-                                .weight(1f)
-                                .clickable { showGameDialog = "Ludo" }
+                            modifier = Modifier.weight(1f).clickable { showGameDialog = "Ludo" }
                         ) {
-                            Row(
-                                modifier = Modifier.padding(14.dp),
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
+                            Row(modifier = Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
                                 Icon(Icons.Filled.Casino, contentDescription = "Ludo", tint = RoyalPurple)
                                 Spacer(Modifier.width(8.dp))
                                 Text("Ludo", fontWeight = FontWeight.Bold, color = TextBerry)
@@ -375,53 +292,17 @@ fun MeDashboardScreen(
             }
         }
 
-        // 5. Bottom Links: My Agency, Event Center, Credits, Admin Control Center, Sign Out
         item {
             Card(
                 colors = CardDefaults.cardColors(containerColor = CardWhite),
                 shape = RoundedCornerShape(22.dp),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .border(1.dp, CardBorderPink, RoundedCornerShape(22.dp))
+                modifier = Modifier.fillMaxWidth().border(1.dp, CardBorderPink, RoundedCornerShape(22.dp))
             ) {
                 Column {
-                    MenuLinkRow(
-                        icon = Icons.Filled.Business,
-                        tint = RoyalPurple,
-                        title = "My Agency - Join & earn Diamonds",
-                        testTag = "me_agency_link",
-                        onClick = onOpenAgency
-                    )
-                    MenuLinkRow(
-                        icon = Icons.Filled.Event,
-                        tint = RosePrimary,
-                        title = "Event Center",
-                        testTag = "me_event_center_link",
-                        onClick = onOpenEventCenter
-                    )
-                    MenuLinkRow(
-                        icon = Icons.Filled.AutoAwesome,
-                        tint = VipGoldDark,
-                        title = "Credits",
-                        testTag = "me_credits_link",
-                        onClick = onOpenCredits
-                    )
-                    if (isAdmin) {
-                        MenuLinkRow(
-                            icon = Icons.Filled.AdminPanelSettings,
-                            tint = RoyalPurple,
-                            title = "Admin Control Portal",
-                            testTag = "me_admin_portal_link",
-                            onClick = onOpenAdminPortal
-                        )
-                    }
-                    MenuLinkRow(
-                        icon = Icons.AutoMirrored.Filled.Logout,
-                        tint = ErrorCrimson,
-                        title = "Sign Out",
-                        testTag = "me_sign_out_link",
-                        onClick = onSignOut
-                    )
+                    MenuLinkRow(Icons.Filled.Business, RoyalPurple, "My Agency - Join & earn Diamonds", "me_agency_link", onOpenAgency)
+                    MenuLinkRow(Icons.Filled.Event, RosePrimary, "Event Center", "me_event_center_link", onOpenEventCenter)
+                    MenuLinkRow(Icons.Filled.AutoAwesome, VipGoldDark, "Credits", "me_credits_link", onOpenCredits)
+                    MenuLinkRow(Icons.AutoMirrored.Filled.Logout, ErrorCrimson, "Sign Out", "me_sign_out_link", onSignOut)
                 }
             }
         }
@@ -434,9 +315,7 @@ fun MeDashboardScreen(
         var avatarUri by remember { mutableStateOf(currentUser.avatarUrl) }
         val photoPicker = rememberLauncherForActivityResult(
             contract = ActivityResultContracts.PickVisualMedia()
-        ) { uri: Uri? ->
-            if (uri != null) avatarUri = uri.toString()
-        }
+        ) { uri: Uri? -> if (uri != null) avatarUri = uri.toString() }
 
         AlertDialog(
             onDismissRequest = { showEditDialog = false },
@@ -449,15 +328,13 @@ fun MeDashboardScreen(
                     OutlinedButton(
                         onClick = { photoPicker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) },
                         modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Text("Pick Avatar Photo")
-                    }
+                    ) { Text("Pick Avatar Photo") }
                 }
             },
             confirmButton = {
                 Button(
                     onClick = {
-                        onUpdateProfile(name, bio, age.toLongOrNull()?.coerceIn(18L, 99L) ?: 20L, avatarUri)
+                        onUpdateProfile(name, bio, age.toLongOrNull()?.coerceIn(18L, 80L) ?: 20L, avatarUri)
                         showEditDialog = false
                     },
                     colors = ButtonDefaults.buttonColors(containerColor = RosePrimary)
@@ -473,15 +350,12 @@ fun MeDashboardScreen(
             title = { Text("Profile Visitors (${currentUser.visitorsCount})") },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    if (visitors.isEmpty()) {
-                        Text("No visitors recorded yet.")
-                    } else {
-                        visitors.take(10).forEach { v ->
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                Icon(Icons.Filled.Groups, contentDescription = null, tint = RosePrimary, modifier = Modifier.size(18.dp))
-                                Spacer(Modifier.width(8.dp))
-                                Text(v.visitorName, fontWeight = FontWeight.Medium)
-                            }
+                    if (visitors.isEmpty()) Text("No visitors recorded yet.")
+                    else visitors.take(10).forEach { v ->
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Icon(Icons.Filled.Groups, contentDescription = null, tint = RosePrimary, modifier = Modifier.size(18.dp))
+                            Spacer(Modifier.width(8.dp))
+                            Text(v.visitorName, fontWeight = FontWeight.Medium)
                         }
                     }
                 }
@@ -497,8 +371,7 @@ fun MeDashboardScreen(
             text = {
                 Text(
                     "• VIP 1–5: Gold VIP badge & clean room join notices.\n" +
-                        "• VIP 5+: Animated glowing particle avatar frames, animated room entry banners, exclusive animated room backgrounds, & VIP5+ MP3 entrance voiceover!\n" +
-                        "• Admin can assign VIP tiers, custom badges, animated frames & custom room backgrounds."
+                        "• VIP 5+: Animated glowing particle avatar frames, animated room entry banners, exclusive animated room backgrounds, & VIP5+ MP3 entrance voiceover!"
                 )
             },
             confirmButton = { TextButton(onClick = { showVipInfoDialog = false }) { Text("Got it") } }
@@ -554,26 +427,14 @@ private fun ProfileStatColumn(label: String, value: Long) {
 }
 
 @Composable
-private fun ToolTile(
-    label: String,
-    icon: ImageVector,
-    tint: Color,
-    badgeCount: Long,
-    onClick: () -> Unit
-) {
+private fun ToolTile(label: String, icon: ImageVector, tint: Color, badgeCount: Long, onClick: () -> Unit) {
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
-        modifier = Modifier
-            .clip(RoundedCornerShape(14.dp))
-            .clickable(onClick = onClick)
-            .padding(8.dp)
+        modifier = Modifier.clip(RoundedCornerShape(14.dp)).clickable(onClick = onClick).padding(8.dp)
     ) {
         Box {
             Box(
-                modifier = Modifier
-                    .size(46.dp)
-                    .clip(CircleShape)
-                    .background(tint.copy(alpha = 0.14f)),
+                modifier = Modifier.size(46.dp).clip(CircleShape).background(tint.copy(alpha = 0.14f)),
                 contentAlignment = Alignment.Center
             ) {
                 Icon(icon, contentDescription = label, tint = tint)
@@ -596,19 +457,9 @@ private fun ToolTile(
 }
 
 @Composable
-private fun MenuLinkRow(
-    icon: ImageVector,
-    tint: Color,
-    title: String,
-    testTag: String,
-    onClick: () -> Unit
-) {
+private fun MenuLinkRow(icon: ImageVector, tint: Color, title: String, testTag: String, onClick: () -> Unit) {
     Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable(onClick = onClick)
-            .padding(horizontal = 16.dp, vertical = 14.dp)
-            .testTag(testTag),
+        modifier = Modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = 16.dp, vertical = 14.dp).testTag(testTag),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Icon(icon, contentDescription = null, tint = tint)

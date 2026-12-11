@@ -65,19 +65,20 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
 import coil.compose.AsyncImage
-import com.example.data.MomentComment
-import com.example.data.MomentPost
-import com.example.data.UserProfile
-import com.example.ui.components.GenderAgePill
-import com.example.ui.components.VipAnimatedAvatar
-import com.example.ui.components.VipOrRoleBadge
-import com.example.ui.theme.CardBorderPink
-import com.example.ui.theme.CardWhite
-import com.example.ui.theme.RosePrimary
-import com.example.ui.theme.RoyalPurple
-import com.example.ui.theme.TextBerry
-import com.example.ui.theme.TextMutedPlum
+import com.lunaparty.shared.data.MomentComment
+import com.lunaparty.shared.data.MomentPost
+import com.lunaparty.shared.data.UserProfile
+import com.lunaparty.shared.ui.components.GenderAgePill
+import com.lunaparty.shared.ui.components.VipAnimatedAvatar
+import com.lunaparty.shared.ui.components.VipOrRoleBadge
+import com.lunaparty.shared.ui.theme.CardBorderPink
+import com.lunaparty.shared.ui.theme.CardWhite
+import com.lunaparty.shared.ui.theme.RosePrimary
+import com.lunaparty.shared.ui.theme.RoyalPurple
+import com.lunaparty.shared.ui.theme.TextBerry
+import com.lunaparty.shared.ui.theme.TextMutedPlum
 import java.text.SimpleDateFormat
+import java.util.Date
 import java.util.Locale
 
 @Composable
@@ -86,9 +87,9 @@ fun MomentsScreen(
     moments: List<MomentPost>,
     activeComments: List<MomentComment>,
     onPublishMoment: (caption: String, mediaUrl: String, mediaType: String, durationSec: Long) -> Unit,
-    onLikeMoment: (String) -> Unit,
+    onLikeMoment: (MomentPost) -> Unit,
     onOpenComments: (String?) -> Unit,
-    onAddComment: (momentId: String, text: String) -> Unit,
+    onAddComment: (MomentPost, text: String) -> Unit,
     onChatAuthor: (String) -> Unit
 ) {
     val tabs = listOf("Recommend", "New users")
@@ -100,7 +101,6 @@ fun MomentsScreen(
     var draftMediaUri by remember { mutableStateOf("") }
     var draftMediaType by remember { mutableStateOf("TEXT") }
 
-    // Zero-permission Google Play compliant Android Photo Picker
     val mediaPicker = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.PickVisualMedia()
     ) { uri ->
@@ -111,11 +111,8 @@ fun MomentsScreen(
     }
 
     val displayedMoments = remember(moments, selectedTab) {
-        if (selectedTab == 1) {
-            moments.sortedByDescending { it.createdAt?.seconds ?: 0L }
-        } else {
-            moments.sortedByDescending { it.likesCount + it.commentsCount }
-        }
+        if (selectedTab == 1) moments.sortedByDescending { it.createdAtMs }
+        else moments.sortedByDescending { it.likesCount + it.commentsCount }
     }
 
     Column(modifier = Modifier.fillMaxSize()) {
@@ -178,10 +175,7 @@ fun MomentsScreen(
                     shape = RoundedCornerShape(24.dp),
                     modifier = Modifier.border(1.dp, CardBorderPink, RoundedCornerShape(24.dp))
                 ) {
-                    Column(
-                        modifier = Modifier.padding(24.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally
-                    ) {
+                    Column(modifier = Modifier.padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                         Text("No Moments Yet", style = MaterialTheme.typography.titleLarge.copy(color = TextBerry))
                         Spacer(Modifier.height(6.dp))
                         Text(
@@ -200,7 +194,7 @@ fun MomentsScreen(
                 items(displayedMoments, key = { it.id }) { post ->
                     MomentCard(
                         post = post,
-                        onLike = { onLikeMoment(post.id) },
+                        onLike = { onLikeMoment(post) },
                         onComment = {
                             activeCommentMoment = post
                             onOpenComments(post.id)
@@ -227,21 +221,13 @@ fun MomentsScreen(
                     )
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         Button(
-                            onClick = {
-                                mediaPicker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
-                            },
+                            onClick = { mediaPicker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) },
                             colors = ButtonDefaults.buttonColors(containerColor = RosePrimary)
-                        ) {
-                            Text("Pick Photo")
-                        }
+                        ) { Text("Pick Photo") }
                         Button(
-                            onClick = {
-                                mediaPicker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.VideoOnly))
-                            },
+                            onClick = { mediaPicker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.VideoOnly)) },
                             colors = ButtonDefaults.buttonColors(containerColor = RoyalPurple)
-                        ) {
-                            Text("Pick Video")
-                        }
+                        ) { Text("Pick Video") }
                     }
                     if (draftMediaUri.isNotBlank()) {
                         Text(
@@ -255,12 +241,7 @@ fun MomentsScreen(
                 Button(
                     onClick = {
                         if (draftCaption.isNotBlank()) {
-                            onPublishMoment(
-                                draftCaption,
-                                draftMediaUri,
-                                draftMediaType,
-                                if (draftMediaType == "VIDEO") 15L else 0L
-                            )
+                            onPublishMoment(draftCaption, draftMediaUri, draftMediaType, if (draftMediaType == "VIDEO") 15L else 0L)
                             draftCaption = ""
                             draftMediaUri = ""
                             draftMediaType = "TEXT"
@@ -268,13 +249,9 @@ fun MomentsScreen(
                         }
                     },
                     colors = ButtonDefaults.buttonColors(containerColor = RosePrimary)
-                ) {
-                    Text("Post")
-                }
+                ) { Text("Post") }
             },
-            dismissButton = {
-                TextButton(onClick = { showCreateDialog = false }) { Text("Cancel") }
-            }
+            dismissButton = { TextButton(onClick = { showCreateDialog = false }) { Text("Cancel") } }
         )
     }
 
@@ -308,14 +285,12 @@ fun MomentsScreen(
                 Button(
                     onClick = {
                         if (commentInput.isNotBlank()) {
-                            onAddComment(moment.id, commentInput)
+                            onAddComment(moment, commentInput)
                             commentInput = ""
                         }
                     },
                     colors = ButtonDefaults.buttonColors(containerColor = RosePrimary)
-                ) {
-                    Text("Send")
-                }
+                ) { Text("Send") }
             },
             dismissButton = {
                 TextButton(onClick = {
@@ -336,7 +311,7 @@ private fun MomentCard(
 ) {
     var playingVideo by remember { mutableStateOf(false) }
     val dateFmt = remember { SimpleDateFormat("MMM d • HH:mm", Locale.getDefault()) }
-    val timeText = post.createdAt?.toDate()?.let { dateFmt.format(it) } ?: "Just now"
+    val timeText = dateFmt.format(Date(post.createdAtMs))
 
     Card(
         colors = CardDefaults.cardColors(containerColor = CardWhite),
@@ -358,10 +333,7 @@ private fun MomentCard(
                 Spacer(Modifier.width(10.dp))
                 Column(modifier = Modifier.weight(1f)) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Text(
-                            text = post.authorName,
-                            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold, color = TextBerry)
-                        )
+                        Text(post.authorName, style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold, color = TextBerry))
                         GenderAgePill(gender = post.authorGender, age = 21L)
                     }
                     VipOrRoleBadge(vipLevel = post.authorVipLevel, activeBadge = post.authorBadge)
@@ -372,10 +344,7 @@ private fun MomentCard(
             }
 
             Spacer(Modifier.height(10.dp))
-            Text(
-                text = post.caption,
-                style = MaterialTheme.typography.bodyLarge.copy(color = TextBerry)
-            )
+            Text(post.caption, style = MaterialTheme.typography.bodyLarge.copy(color = TextBerry))
 
             if (post.mediaType == "VIDEO" && post.mediaUrl.isNotBlank()) {
                 Spacer(Modifier.height(10.dp))
@@ -442,23 +411,12 @@ private fun MomentCard(
             }
 
             Spacer(Modifier.height(10.dp))
-            Text(
-                text = "$timeText • ${"%.1f".format(post.distanceKm)} km away",
-                style = MaterialTheme.typography.labelSmall.copy(color = TextMutedPlum)
-            )
-
+            Text("$timeText • ${"%.1f".format(post.distanceKm)} km away", style = MaterialTheme.typography.labelSmall.copy(color = TextMutedPlum))
             Spacer(Modifier.height(10.dp))
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(50))
-                        .clickable(onClick = onLike)
-                        .padding(horizontal = 8.dp, vertical = 6.dp)
+                    modifier = Modifier.clip(RoundedCornerShape(50)).clickable(onClick = onLike).padding(horizontal = 8.dp, vertical = 6.dp)
                 ) {
                     Icon(Icons.Filled.Favorite, contentDescription = "Like", tint = RosePrimary, modifier = Modifier.size(20.dp))
                     Spacer(Modifier.width(4.dp))
@@ -466,10 +424,7 @@ private fun MomentCard(
                 }
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(50))
-                        .clickable(onClick = onComment)
-                        .padding(horizontal = 8.dp, vertical = 6.dp)
+                    modifier = Modifier.clip(RoundedCornerShape(50)).clickable(onClick = onComment).padding(horizontal = 8.dp, vertical = 6.dp)
                 ) {
                     Icon(Icons.Filled.ChatBubbleOutline, contentDescription = "Comments", tint = TextMutedPlum, modifier = Modifier.size(19.dp))
                     Spacer(Modifier.width(4.dp))
@@ -477,10 +432,7 @@ private fun MomentCard(
                 }
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(50))
-                        .clickable(onClick = onShareChat)
-                        .padding(horizontal = 8.dp, vertical = 6.dp)
+                    modifier = Modifier.clip(RoundedCornerShape(50)).clickable(onClick = onShareChat).padding(horizontal = 8.dp, vertical = 6.dp)
                 ) {
                     Icon(Icons.Filled.Share, contentDescription = "Share or chat", tint = RoyalPurple, modifier = Modifier.size(19.dp))
                     Spacer(Modifier.width(4.dp))
