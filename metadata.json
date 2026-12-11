@@ -1,0 +1,6 @@
+{
+  "name": "LunaParty",
+  "description": "Real-time social discovery, live voice-chat party rooms, Moments, gifting, VIP perks, and coin economy.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
