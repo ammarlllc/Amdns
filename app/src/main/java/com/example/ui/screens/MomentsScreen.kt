@@ -86,6 +86,7 @@ fun MomentsScreen(
     currentUser: UserProfile,
     moments: List<MomentPost>,
     activeComments: List<MomentComment>,
+    onPersistMedia: (Uri, String) -> Pair<String, String>,
     onPublishMoment: (caption: String, mediaUrl: String, mediaType: String, durationSec: Long) -> Unit,
     onLikeMoment: (MomentPost) -> Unit,
     onOpenComments: (String?) -> Unit,
@@ -105,8 +106,9 @@ fun MomentsScreen(
         contract = ActivityResultContracts.PickVisualMedia()
     ) { uri ->
         if (uri != null) {
-            draftMediaUri = uri.toString()
-            draftMediaType = if (uri.toString().contains("video", ignoreCase = true)) "VIDEO" else "PHOTO"
+            val (persisted, type) = onPersistMedia(uri, "moment")
+            draftMediaUri = persisted
+            draftMediaType = type
         }
     }
 
@@ -230,18 +232,36 @@ fun MomentsScreen(
                         ) { Text("Pick Video") }
                     }
                     if (draftMediaUri.isNotBlank()) {
-                        Text(
-                            text = "Attached ($draftMediaType): ${draftMediaUri.take(36)}...",
-                            style = MaterialTheme.typography.labelSmall.copy(color = RoyalPurple)
-                        )
+                        if (draftMediaType == "PHOTO") {
+                            AsyncImage(
+                                model = draftMediaUri,
+                                contentDescription = "Selected photo preview",
+                                contentScale = ContentScale.Crop,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(130.dp)
+                                    .clip(RoundedCornerShape(14.dp))
+                            )
+                        } else {
+                            Surface(color = Color(0xFFF3EBFF), shape = RoundedCornerShape(12.dp), modifier = Modifier.fillMaxWidth()) {
+                                Text(
+                                    text = "🎬 Video ready to post!",
+                                    color = RoyalPurple,
+                                    fontWeight = FontWeight.Bold,
+                                    modifier = Modifier.padding(12.dp)
+                                )
+                            }
+                        }
                     }
                 }
             },
             confirmButton = {
+                val canPost = draftCaption.isNotBlank() || draftMediaUri.isNotBlank()
                 Button(
+                    enabled = canPost,
                     onClick = {
-                        if (draftCaption.isNotBlank()) {
-                            onPublishMoment(draftCaption, draftMediaUri, draftMediaType, if (draftMediaType == "VIDEO") 15L else 0L)
+                        if (canPost) {
+                            onPublishMoment(draftCaption.trim(), draftMediaUri, draftMediaType, if (draftMediaType == "VIDEO") 15L else 0L)
                             draftCaption = ""
                             draftMediaUri = ""
                             draftMediaType = "TEXT"
@@ -251,7 +271,14 @@ fun MomentsScreen(
                     colors = ButtonDefaults.buttonColors(containerColor = RosePrimary)
                 ) { Text("Post") }
             },
-            dismissButton = { TextButton(onClick = { showCreateDialog = false }) { Text("Cancel") } }
+            dismissButton = {
+                TextButton(onClick = {
+                    draftCaption = ""
+                    draftMediaUri = ""
+                    draftMediaType = "TEXT"
+                    showCreateDialog = false
+                }) { Text("Cancel") }
+            }
         )
     }
 
@@ -343,8 +370,10 @@ private fun MomentCard(
                 }
             }
 
-            Spacer(Modifier.height(10.dp))
-            Text(post.caption, style = MaterialTheme.typography.bodyLarge.copy(color = TextBerry))
+            if (post.caption.isNotBlank()) {
+                Spacer(Modifier.height(10.dp))
+                Text(post.caption, style = MaterialTheme.typography.bodyLarge.copy(color = TextBerry))
+            }
 
             if (post.mediaType == "VIDEO" && post.mediaUrl.isNotBlank()) {
                 Spacer(Modifier.height(10.dp))

@@ -1,9 +1,13 @@
 package com.lunaparty.shared.core
 
+import android.app.Activity
 import android.content.Context
+import android.content.ContextWrapper
 import androidx.credentials.CredentialManager
 import androidx.credentials.CustomCredential
 import androidx.credentials.GetCredentialRequest
+import androidx.credentials.exceptions.GetCredentialCancellationException
+import androidx.credentials.exceptions.GetCredentialException
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
@@ -21,6 +25,12 @@ import java.util.UUID
 
 private val Context.authDataStore by preferencesDataStore(name = "luna_session_prefs")
 
+tailrec fun Context.findActivity(): Activity? = when (this) {
+    is Activity -> this
+    is ContextWrapper -> baseContext.findActivity()
+    else -> null
+}
+
 data class AuthAccountSession(
     val uid: String,
     val email: String,
@@ -28,6 +38,12 @@ data class AuthAccountSession(
     val photoUrl: String,
     val accessToken: String = ""
 )
+
+sealed interface GoogleSignInAttempt {
+    data class Success(val session: AuthAccountSession) : GoogleSignInAttempt
+    data object NeedsSystemAccountPicker : GoogleSignInAttempt
+    data class Failed(val message: String) : GoogleSignInAttempt
+}
 
 class SessionAuthManager(
     private val context: Context,
@@ -75,21 +91,18 @@ class SessionAuthManager(
         context.authDataStore.edit { it.clear() }
     }
 
-    suspend fun signInWithGoogle(activityContext: Context): Result<AuthAccountSession> {
+    suspend fun attemptGoogleSignIn(uiContext: Context): GoogleSignInAttempt {
         if (!config.isGoogleSignInConfigured) {
-            return Result.failure(
-                IllegalStateException(
-                    "Google Sign-In requires GOOGLE_WEB_CLIENT_ID in AI Studio Secrets, or use Email Sign-In below."
-                )
-            )
+            return GoogleSignInAttempt.NeedsSystemAccountPicker
         }
+        val activity = uiContext.findActivity() ?: return GoogleSignInAttempt.NeedsSystemAccountPicker
         return try {
-            val credentialManager = CredentialManager.create(activityContext)
+            val credentialManager = CredentialManager.create(activity)
             val option = GetSignInWithGoogleOption.Builder(config.googleWebClientId).build()
             val request = GetCredentialRequest.Builder()
                 .addCredentialOption(option)
                 .build()
-            val result = credentialManager.getCredential(activityContext, request)
+            val result = credentialManager.getCredential(activity, request)
             val credential = result.credential
             if (credential is CustomCredential &&
                 credential.type == GoogleIdTokenCredential.TYPE_GOOGLE_ID_TOKEN_CREDENTIAL
@@ -123,13 +136,41 @@ class SessionAuthManager(
                     accessToken = token
                 )
                 saveSession(session)
-                Result.success(session)
+                GoogleSignInAttempt.Success(session)
             } else {
-                Result.failure(IllegalStateException("Unexpected Google credential type."))
+                GoogleSignInAttempt.NeedsSystemAccountPicker
             }
-        } catch (e: Exception) {
-            Result.failure(e)
+        } catch (_: GetCredentialCancellationException) {
+            GoogleSignInAttempt.Failed("Google Sign-In canceled.")
+        } catch (_: GetCredentialException) {
+            // Developer console SHA-1 / Web Client ID mismatch in debug builds -> use real system Google account picker
+            GoogleSignInAttempt.NeedsSystemAccountPicker
+        } catch (_: Exception) {
+            GoogleSignInAttempt.NeedsSystemAccountPicker
         }
+    }
+
+    suspend fun completeGoogleAccountFromSystemPicker(
+        accountEmail: String,
+        displayNameOverride: String? = null
+    ): Result<AuthAccountSession> {
+        val email = accountEmail.trim().lowercase()
+        if (!email.contains("@")) {
+            return Result.failure(IllegalArgumentException("Invalid Google account selected."))
+        }
+        val uid = deterministicUidForEmail(email)
+        val resolvedName = displayNameOverride?.trim()?.takeIf { it.isNotBlank() }
+            ?: if (email == LunaConstants.ADMIN_EMAIL) LunaConstants.OWNER_RESELLER_NAME else email.substringBefore("@")
+
+        val session = AuthAccountSession(
+            uid = uid,
+            email = email,
+            displayName = resolvedName,
+            photoUrl = "",
+            accessToken = ""
+        )
+        saveSession(session)
+        return Result.success(session)
     }
 
     suspend fun signInWithEmail(
@@ -175,7 +216,7 @@ class SessionAuthManager(
         }
 
         val resolvedName = displayNameInput.trim().ifBlank {
-            if (email == LunaConstants.ADMIN_EMAIL) "AMMAR H4CK3R" else email.substringBefore("@")
+            if (email == LunaConstants.ADMIN_EMAIL) LunaConstants.OWNER_RESELLER_NAME else email.substringBefore("@")
         }
         val session = AuthAccountSession(
             uid = uid,

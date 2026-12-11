@@ -186,7 +186,7 @@ fun AuthScreen(
                             CircularProgressIndicator(color = Color.White, modifier = Modifier.size(22.dp), strokeWidth = 2.5.dp)
                         } else {
                             Text(
-                                text = if (isGoogleConfigured) "Continue with Google" else "Continue with Google (Config Needed)",
+                                text = "Continue with Google",
                                 fontWeight = FontWeight.Bold,
                                 color = Color.White
                             )

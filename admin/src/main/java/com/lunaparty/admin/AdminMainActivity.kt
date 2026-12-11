@@ -57,6 +57,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.lunaparty.shared.data.AppRuntimeConfig
 import com.lunaparty.shared.data.LunaConstants
 import com.lunaparty.shared.ui.components.PastelCreamBackground
+import com.lunaparty.shared.ui.components.rememberGoogleAccountPickerLauncher
 import com.lunaparty.shared.ui.theme.CardBorderPink
 import com.lunaparty.shared.ui.theme.CardWhite
 import com.lunaparty.shared.ui.theme.LunaPartyTheme
@@ -98,7 +99,13 @@ private fun LunaAdminRoot(viewModel: LunaViewModel) {
     val context = LocalContext.current
     val currentUser by viewModel.currentUserState.collectAsStateWithLifecycle()
     val isLoading by viewModel.isAuthLoading.collectAsStateWithLifecycle()
+    val isSigningIn by viewModel.isSigningIn.collectAsStateWithLifecycle()
     val uiMessage by viewModel.uiMessage.collectAsStateWithLifecycle()
+
+    val launchGoogleAccountPicker = rememberGoogleAccountPickerLauncher(
+        onAccountPicked = { email -> viewModel.completeSystemGoogleAccountSignIn(email) },
+        onPickerUnavailableOrCancelled = { msg -> if (!msg.isNullOrBlank()) viewModel.emitMessage(msg) }
+    )
 
     val paymentSettings by viewModel.paymentSettingsState.collectAsStateWithLifecycle()
     val users by viewModel.usersState.collectAsStateWithLifecycle()
@@ -126,8 +133,10 @@ private fun LunaAdminRoot(viewModel: LunaViewModel) {
             }
         } else if (currentUser == null) {
             AdminLoginScreen(
-                isGoogleConfigured = viewModel.runtimeConfig.isGoogleSignInConfigured,
-                onGoogleSignIn = { viewModel.signInWithGoogle(context) },
+                isSigningIn = isSigningIn,
+                onGoogleSignIn = {
+                    viewModel.signInWithGoogle(context) { launchGoogleAccountPicker() }
+                },
                 onEmailSignIn = { email, pass ->
                     viewModel.signInWithEmail(email, pass, "AMMAR H4CK3R", isSignUp = false)
                 }
@@ -190,7 +199,7 @@ private fun LunaAdminRoot(viewModel: LunaViewModel) {
 
 @Composable
 private fun AdminLoginScreen(
-    isGoogleConfigured: Boolean,
+    isSigningIn: Boolean,
     onGoogleSignIn: () -> Unit,
     onEmailSignIn: (email: String, password: String) -> Unit
 ) {
@@ -230,11 +239,16 @@ private fun AdminLoginScreen(
 
                     Button(
                         onClick = onGoogleSignIn,
+                        enabled = !isSigningIn,
                         colors = ButtonDefaults.buttonColors(containerColor = RosePrimary),
                         shape = RoundedCornerShape(50),
                         modifier = Modifier.fillMaxWidth().height(48.dp)
                     ) {
-                        Text(if (isGoogleConfigured) "Continue with Google" else "Google Sign-In (Set Client ID)", fontWeight = FontWeight.Bold)
+                        if (isSigningIn) {
+                            CircularProgressIndicator(color = Color.White, modifier = Modifier.size(22.dp), strokeWidth = 2.5.dp)
+                        } else {
+                            Text("Continue with Google", fontWeight = FontWeight.Bold)
+                        }
                     }
 
                     Spacer(Modifier.height(14.dp))

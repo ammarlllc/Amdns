@@ -42,9 +42,9 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.ScrollableTabRow
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Tab
-import androidx.compose.material3.TabRow
 import androidx.compose.material3.TabRowDefaults.SecondaryIndicator
 import androidx.compose.material3.TabRowDefaults.tabIndicatorOffset
 import androidx.compose.material3.Text
@@ -117,10 +117,11 @@ fun RoomsScreen(
                 .padding(horizontal = 8.dp, vertical = 4.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            TabRow(
+            ScrollableTabRow(
                 selectedTabIndex = selectedTopTab,
                 containerColor = Color.Transparent,
                 contentColor = RosePrimary,
+                edgePadding = 4.dp,
                 indicator = { tabPositions ->
                     SecondaryIndicator(
                         modifier = Modifier.tabIndicatorOffset(tabPositions[selectedTopTab]),
@@ -139,7 +140,9 @@ fun RoomsScreen(
                             Text(
                                 text = title,
                                 fontWeight = if (selectedTopTab == idx) FontWeight.Bold else FontWeight.Medium,
-                                fontSize = 13.sp,
+                                fontSize = 14.sp,
+                                maxLines = 1,
+                                softWrap = false,
                                 color = if (selectedTopTab == idx) TextBerry else TextMutedPlum
                             )
                         }

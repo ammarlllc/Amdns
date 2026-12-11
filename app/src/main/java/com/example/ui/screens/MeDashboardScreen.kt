@@ -92,14 +92,13 @@ import com.lunaparty.shared.ui.theme.VipGoldLight
 fun MeDashboardScreen(
     currentUser: UserProfile,
     visitors: List<ProfileVisitor>,
-    onUpdateProfile: (name: String, bio: String, age: Long, avatarUrl: String) -> Unit,
+    onOpenProfileDetail: () -> Unit,
     onOpenRecharge: () -> Unit,
     onOpenAgency: () -> Unit,
     onOpenCredits: () -> Unit,
     onOpenEventCenter: () -> Unit,
     onSignOut: () -> Unit
 ) {
-    var showEditDialog by remember { mutableStateOf(false) }
     var showVisitorsDialog by remember { mutableStateOf(false) }
     var showVipInfoDialog by remember { mutableStateOf(false) }
     var showGameDialog by remember { mutableStateOf<String?>(null) }
@@ -151,7 +150,11 @@ fun MeDashboardScreen(
                             Spacer(Modifier.height(6.dp))
                             Row(
                                 verticalAlignment = Alignment.CenterVertically,
-                                modifier = Modifier.clip(RoundedCornerShape(50)).clickable { showEditDialog = true }.padding(vertical = 2.dp)
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(50))
+                                    .clickable { onOpenProfileDetail() }
+                                    .padding(vertical = 2.dp)
+                                    .testTag("me_view_edit_profile")
                             ) {
                                 Icon(Icons.Filled.Edit, contentDescription = null, tint = RosePrimary, modifier = Modifier.size(14.dp))
                                 Spacer(Modifier.width(4.dp))
@@ -245,11 +248,11 @@ fun MeDashboardScreen(
                 Column(modifier = Modifier.padding(16.dp)) {
                     Text("General Tools", style = MaterialTheme.typography.titleMedium.copy(color = TextBerry, fontWeight = FontWeight.Bold))
                     Spacer(Modifier.height(12.dp))
-                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                        ToolTile("Diamonds\n${currentUser.diamonds}", Icons.Filled.Diamond, DiamondCyan, 0L, onOpenAgency)
-                        ToolTile("Visitors", Icons.Filled.Visibility, RosePrimary, currentUser.visitorsCount) { showVisitorsDialog = true }
-                        ToolTile("Tasks", Icons.Filled.CheckCircle, RoyalPurple, 0L) { showTasksDialog = true }
-                        ToolTile("Family", Icons.Filled.Diversity3, VipGoldDark, 0L, onOpenAgency)
+                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
+                        ToolTile("Diamonds", "${currentUser.diamonds}", Icons.Filled.Diamond, DiamondCyan, 0L, onOpenAgency)
+                        ToolTile("Visitors", "${currentUser.visitorsCount} visits", Icons.Filled.Visibility, RosePrimary, currentUser.visitorsCount) { showVisitorsDialog = true }
+                        ToolTile("Tasks", "Daily", Icons.Filled.CheckCircle, RoyalPurple, 0L) { showTasksDialog = true }
+                        ToolTile("Family", "Agency", Icons.Filled.Diversity3, VipGoldDark, 0L, onOpenAgency)
                     }
                 }
             }
@@ -306,42 +309,6 @@ fun MeDashboardScreen(
                 }
             }
         }
-    }
-
-    if (showEditDialog) {
-        var name by remember { mutableStateOf(currentUser.displayName) }
-        var bio by remember { mutableStateOf(currentUser.bio) }
-        var age by remember { mutableStateOf(currentUser.age.toString()) }
-        var avatarUri by remember { mutableStateOf(currentUser.avatarUrl) }
-        val photoPicker = rememberLauncherForActivityResult(
-            contract = ActivityResultContracts.PickVisualMedia()
-        ) { uri: Uri? -> if (uri != null) avatarUri = uri.toString() }
-
-        AlertDialog(
-            onDismissRequest = { showEditDialog = false },
-            title = { Text("Edit Profile") },
-            text = {
-                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    OutlinedTextField(value = name, onValueChange = { name = it }, label = { Text("Username") }, singleLine = true)
-                    OutlinedTextField(value = age, onValueChange = { age = it.filter { c -> c.isDigit() }.take(2) }, label = { Text("Age") }, singleLine = true)
-                    OutlinedTextField(value = bio, onValueChange = { bio = it }, label = { Text("Bio") })
-                    OutlinedButton(
-                        onClick = { photoPicker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) },
-                        modifier = Modifier.fillMaxWidth()
-                    ) { Text("Pick Avatar Photo") }
-                }
-            },
-            confirmButton = {
-                Button(
-                    onClick = {
-                        onUpdateProfile(name, bio, age.toLongOrNull()?.coerceIn(18L, 80L) ?: 20L, avatarUri)
-                        showEditDialog = false
-                    },
-                    colors = ButtonDefaults.buttonColors(containerColor = RosePrimary)
-                ) { Text("Save") }
-            },
-            dismissButton = { TextButton(onClick = { showEditDialog = false }) { Text("Cancel") } }
-        )
     }
 
     if (showVisitorsDialog) {
@@ -427,10 +394,20 @@ private fun ProfileStatColumn(label: String, value: Long) {
 }
 
 @Composable
-private fun ToolTile(label: String, icon: ImageVector, tint: Color, badgeCount: Long, onClick: () -> Unit) {
+private fun ToolTile(
+    label: String,
+    sublabel: String,
+    icon: ImageVector,
+    tint: Color,
+    badgeCount: Long,
+    onClick: () -> Unit
+) {
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
-        modifier = Modifier.clip(RoundedCornerShape(14.dp)).clickable(onClick = onClick).padding(8.dp)
+        modifier = Modifier
+            .clip(RoundedCornerShape(14.dp))
+            .clickable(onClick = onClick)
+            .padding(horizontal = 6.dp, vertical = 8.dp)
     ) {
         Box {
             Box(
@@ -452,7 +429,8 @@ private fun ToolTile(label: String, icon: ImageVector, tint: Color, badgeCount: 
             }
         }
         Spacer(Modifier.height(6.dp))
-        Text(label, fontSize = 12.sp, fontWeight = FontWeight.Medium, color = TextBerry)
+        Text(label, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = TextBerry, maxLines = 1)
+        Text(sublabel, fontSize = 10.sp, color = TextMutedPlum, maxLines = 1)
     }
 }
 

@@ -64,12 +64,14 @@ import com.example.ui.screens.MessagesScreen
 import com.example.ui.screens.MomentsScreen
 import com.example.ui.screens.OnboardingVoiceVerificationScreen
 import com.example.ui.screens.PrivateChatDetailScreen
+import com.example.ui.screens.ProfileDetailScreen
 import com.example.ui.screens.RoomsScreen
 import com.lunaparty.shared.data.AppRuntimeConfig
 import com.lunaparty.shared.data.UserProfile
 import com.lunaparty.shared.data.VoiceRoom
 import com.lunaparty.shared.ui.components.AnimatedGoldCrystalTabIcon
 import com.lunaparty.shared.ui.components.PastelCreamBackground
+import com.lunaparty.shared.ui.components.rememberGoogleAccountPickerLauncher
 import com.lunaparty.shared.ui.components.tabIconForIndex
 import com.lunaparty.shared.ui.screens.AgencyScreen
 import com.lunaparty.shared.ui.screens.CreditsScreen
@@ -90,6 +92,7 @@ sealed interface LunaOverlay {
     data object None : LunaOverlay
     data class LiveRoom(val room: VoiceRoom) : LunaOverlay
     data class PrivateChat(val conversationId: String, val partner: UserProfile) : LunaOverlay
+    data class ProfileDetail(val targetUser: UserProfile) : LunaOverlay
     data object Recharge : LunaOverlay
     data object Agency : LunaOverlay
     data object Credits : LunaOverlay
@@ -126,9 +129,15 @@ fun LunaPartyUserApp(viewModel: LunaViewModel) {
     val currentUser by viewModel.currentUserState.collectAsStateWithLifecycle()
     val pendingSession by viewModel.pendingSessionState.collectAsStateWithLifecycle()
     val isLoading by viewModel.isAuthLoading.collectAsStateWithLifecycle()
+    val isSigningIn by viewModel.isSigningIn.collectAsStateWithLifecycle()
     val isRecordingVoice by viewModel.isRecordingVoice.collectAsStateWithLifecycle()
     val verificationResult by viewModel.voiceVerificationState.collectAsStateWithLifecycle()
     val uiMessage by viewModel.uiMessage.collectAsStateWithLifecycle()
+
+    val launchGoogleAccountPicker = rememberGoogleAccountPickerLauncher(
+        onAccountPicked = { email -> viewModel.completeSystemGoogleAccountSignIn(email) },
+        onPickerUnavailableOrCancelled = { msg -> if (!msg.isNullOrBlank()) viewModel.emitMessage(msg) }
+    )
 
     LaunchedEffect(uiMessage) {
         if (!uiMessage.isNullOrBlank()) {
@@ -157,9 +166,11 @@ fun LunaPartyUserApp(viewModel: LunaViewModel) {
 
             AuthGateState.Unauthenticated -> {
                 AuthScreen(
-                    isLoading = isLoading,
+                    isLoading = isSigningIn,
                     isGoogleConfigured = viewModel.runtimeConfig.isGoogleSignInConfigured,
-                    onGoogleSignIn = { viewModel.signInWithGoogle(context) },
+                    onGoogleSignIn = {
+                        viewModel.signInWithGoogle(context) { launchGoogleAccountPicker() }
+                    },
                     onEmailSignIn = { email, pass, name, isSignUp ->
                         viewModel.signInWithEmail(email, pass, name, isSignUp)
                     }
@@ -244,6 +255,7 @@ private fun LunaMainShell(
     val visitors by viewModel.visitorsState.collectAsStateWithLifecycle()
     val paymentSettings by viewModel.paymentSettingsState.collectAsStateWithLifecycle()
     val billingState by viewModel.billingState.collectAsStateWithLifecycle()
+    val matches by viewModel.matchesState.collectAsStateWithLifecycle()
     val rmsLevel by viewModel.liveMicEngine.rmsLevel.collectAsStateWithLifecycle()
 
     val totalUnread = remember(conversations, currentUser.userId) {
@@ -297,6 +309,66 @@ private fun LunaMainShell(
             )
         }
 
+        is LunaOverlay.ProfileDetail -> {
+            val liveTarget = if (overlay.targetUser.userId == currentUser.userId) currentUser
+            else allUsers.firstOrNull { it.userId == overlay.targetUser.userId } ?: overlay.targetUser
+            val userMoments = remember(moments, liveTarget.userId) {
+                moments.filter { it.authorId == liveTarget.userId }
+            }
+            val userRoom = remember(rooms, liveTarget.userId) {
+                rooms.firstOrNull { it.hostId == liveTarget.userId }
+            }
+            ProfileDetailScreen(
+                profileUser = liveTarget,
+                currentUser = currentUser,
+                userMoments = userMoments,
+                userMatches = matches,
+                userRoom = userRoom,
+                onBack = { activeOverlay = LunaOverlay.None },
+                onPersistMedia = { uri, prefix -> viewModel.persistPickedMedia(uri, prefix) },
+                onSaveFullProfile = { updated -> viewModel.updateFullProfile(updated) },
+                onAddCoverPhoto = { uri -> viewModel.addGalleryPhoto(uri, isPrivateAlbum = false) },
+                onRemoveCoverPhoto = { uri -> viewModel.removeGalleryPhoto(uri, isPrivateAlbum = false) },
+                onAddPrivateAlbumPhoto = { uri -> viewModel.addGalleryPhoto(uri, isPrivateAlbum = true) },
+                onRemovePrivateAlbumPhoto = { uri -> viewModel.removeGalleryPhoto(uri, isPrivateAlbum = true) },
+                onAddTag = { tag -> viewModel.addProfileTag(tag) },
+                onRemoveTag = { tag -> viewModel.removeProfileTag(tag) },
+                onSaveVoiceIntro = { path -> viewModel.saveVoiceIntro(path) },
+                onEnterMyRoom = {
+                    if (userRoom != null) {
+                        viewModel.enterRoom(userRoom.id)
+                        activeOverlay = LunaOverlay.LiveRoom(userRoom)
+                    } else if (liveTarget.userId == currentUser.userId) {
+                        viewModel.createRoom("${currentUser.displayName}'s Party Room", "Chat", "DEFAULT") { roomId ->
+                            val created = VoiceRoom(
+                                id = roomId,
+                                hostId = currentUser.userId,
+                                hostName = currentUser.displayName,
+                                hostVipLevel = currentUser.vipLevel,
+                                hostBadge = currentUser.activeBadge,
+                                title = "${currentUser.displayName}'s Party Room",
+                                category = "Chat",
+                                backgroundTheme = "DEFAULT"
+                            )
+                            viewModel.enterRoom(roomId)
+                            activeOverlay = LunaOverlay.LiveRoom(created)
+                        }
+                    } else {
+                        viewModel.emitMessage("${liveTarget.displayName} has no active room right now.")
+                    }
+                },
+                onOpenAgency = { activeOverlay = LunaOverlay.Agency },
+                onStartChat = {
+                    viewModel.openChatWithUser(liveTarget) { cid ->
+                        activeOverlay = LunaOverlay.PrivateChat(cid, liveTarget)
+                    }
+                },
+                onFollowMatch = { viewModel.followAndMatch(liveTarget) },
+                onSetRelationship = { status -> viewModel.setRelationship(liveTarget.displayName, status) },
+                onNotify = { msg -> viewModel.emitMessage(msg) }
+            )
+        }
+
         is LunaOverlay.Recharge -> {
             RechargeScreen(
                 currentUser = currentUser,
@@ -328,7 +400,8 @@ private fun LunaMainShell(
                         activeOverlay = LunaOverlay.PrivateChat(convoId, partner)
                     }
                 },
-                onNotify = { msg -> viewModel.emitMessage(msg) }
+                onNotify = { msg -> viewModel.emitMessage(msg) },
+                onClearBillingStatus = { viewModel.clearBillingStatus() }
             )
         }
 
@@ -420,13 +493,17 @@ private fun LunaMainShell(
                             onSetRelationship = { partner, status ->
                                 viewModel.setRelationship(partner.displayName, status)
                             },
-                            onVisitProfile = { target -> viewModel.visitProfile(target) }
+                            onVisitProfile = { target ->
+                                viewModel.visitProfile(target)
+                                activeOverlay = LunaOverlay.ProfileDetail(target)
+                            }
                         )
 
                         1 -> MomentsScreen(
                             currentUser = currentUser,
                             moments = moments,
                             activeComments = activeMomentComments,
+                            onPersistMedia = { uri, prefix -> viewModel.persistPickedMedia(uri, prefix) },
                             onPublishMoment = { cap, media, type, dur -> viewModel.publishMoment(cap, media, type, dur) },
                             onLikeMoment = { post -> viewModel.likeMoment(post) },
                             onOpenComments = { id -> viewModel.openMomentComments(id) },
@@ -489,9 +566,7 @@ private fun LunaMainShell(
                         else -> MeDashboardScreen(
                             currentUser = currentUser,
                             visitors = visitors,
-                            onUpdateProfile = { name, bio, age, avatar ->
-                                viewModel.updateMyProfile(name, bio, avatar, age)
-                            },
+                            onOpenProfileDetail = { activeOverlay = LunaOverlay.ProfileDetail(currentUser) },
                             onOpenRecharge = { activeOverlay = LunaOverlay.Recharge },
                             onOpenAgency = { activeOverlay = LunaOverlay.Agency },
                             onOpenCredits = { activeOverlay = LunaOverlay.Credits },

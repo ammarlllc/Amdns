@@ -92,6 +92,19 @@ data class UserProfileEntity(
     val followersCount: Long,
     val visitorsCount: Long,
     val agencyId: String,
+    val coverPhotos: List<String> = emptyList(),
+    val privateAlbum: List<String> = emptyList(),
+    val profileTags: List<String> = listOf("Romance"),
+    val voiceIntroUrl: String = "",
+    val heightCm: String = "",
+    val weightKg: String = "",
+    val fieldOfWork: String = "",
+    val occupation: String = "",
+    val nationality: String = "Pakistan",
+    val currentAddress: String = "Pakistan",
+    val birthday: String = "",
+    val roomLevelBadge: Long = 1L,
+    val honorPoints: Long = 0L,
     val createdAtMs: Long,
     val updatedAtMs: Long
 ) {
@@ -100,7 +113,9 @@ data class UserProfileEntity(
         activeBadge, badges, animatedAvatarFrame, unlockedRoomBackgrounds, customVoicePackUrl,
         relationshipStatus, relationshipPartnerName, online, banned, voiceVerified,
         coins, diamonds, followingCount, friendsCount, followersCount, visitorsCount,
-        agencyId, createdAtMs, updatedAtMs
+        agencyId, coverPhotos, privateAlbum, profileTags, voiceIntroUrl,
+        heightCm, weightKg, fieldOfWork, occupation, nationality, currentAddress,
+        birthday, roomLevelBadge, honorPoints, createdAtMs, updatedAtMs
     )
     companion object {
         fun fromModel(m: UserProfile) = UserProfileEntity(
@@ -108,7 +123,9 @@ data class UserProfileEntity(
             m.activeBadge, m.badges, m.animatedAvatarFrame, m.unlockedRoomBackgrounds, m.customVoicePackUrl,
             m.relationshipStatus, m.relationshipPartnerName, m.online, m.banned, m.voiceVerified,
             m.coins, m.diamonds, m.followingCount, m.friendsCount, m.followersCount, m.visitorsCount,
-            m.agencyId, m.createdAtMs, m.updatedAtMs
+            m.agencyId, m.coverPhotos, m.privateAlbum, m.profileTags, m.voiceIntroUrl,
+            m.heightCm, m.weightKg, m.fieldOfWork, m.occupation, m.nationality, m.currentAddress,
+            m.birthday, m.roomLevelBadge, m.honorPoints, m.createdAtMs, m.updatedAtMs
         )
     }
 }
@@ -740,7 +757,7 @@ interface LunaDao {
         VerificationLogEntity::class,
         ProfileVisitorEntity::class
     ],
-    version = 1,
+    version = 2,
     exportSchema = false
 )
 @TypeConverters(LunaTypeConverters::class)
@@ -751,13 +768,34 @@ abstract class LunaRoomDatabase : RoomDatabase() {
         @Volatile
         private var INSTANCE: LunaRoomDatabase? = null
 
+        private val MIGRATION_1_2 = object : androidx.room.migration.Migration(1, 2) {
+            override fun migrate(db: androidx.sqlite.db.SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE users ADD COLUMN coverPhotos TEXT NOT NULL DEFAULT '[]'")
+                db.execSQL("ALTER TABLE users ADD COLUMN privateAlbum TEXT NOT NULL DEFAULT '[]'")
+                db.execSQL("ALTER TABLE users ADD COLUMN profileTags TEXT NOT NULL DEFAULT '[\"Romance\"]'")
+                db.execSQL("ALTER TABLE users ADD COLUMN voiceIntroUrl TEXT NOT NULL DEFAULT ''")
+                db.execSQL("ALTER TABLE users ADD COLUMN heightCm TEXT NOT NULL DEFAULT ''")
+                db.execSQL("ALTER TABLE users ADD COLUMN weightKg TEXT NOT NULL DEFAULT ''")
+                db.execSQL("ALTER TABLE users ADD COLUMN fieldOfWork TEXT NOT NULL DEFAULT ''")
+                db.execSQL("ALTER TABLE users ADD COLUMN occupation TEXT NOT NULL DEFAULT ''")
+                db.execSQL("ALTER TABLE users ADD COLUMN nationality TEXT NOT NULL DEFAULT 'Pakistan'")
+                db.execSQL("ALTER TABLE users ADD COLUMN currentAddress TEXT NOT NULL DEFAULT 'Pakistan'")
+                db.execSQL("ALTER TABLE users ADD COLUMN birthday TEXT NOT NULL DEFAULT ''")
+                db.execSQL("ALTER TABLE users ADD COLUMN roomLevelBadge INTEGER NOT NULL DEFAULT 1")
+                db.execSQL("ALTER TABLE users ADD COLUMN honorPoints INTEGER NOT NULL DEFAULT 0")
+            }
+        }
+
         fun getInstance(context: Context): LunaRoomDatabase {
             return INSTANCE ?: synchronized(this) {
                 INSTANCE ?: Room.databaseBuilder(
                     context.applicationContext,
                     LunaRoomDatabase::class.java,
                     "lunaparty_db"
-                ).fallbackToDestructiveMigration(dropAllTables = true).build().also { INSTANCE = it }
+                ).addMigrations(MIGRATION_1_2)
+                    .fallbackToDestructiveMigration(dropAllTables = true)
+                    .build()
+                    .also { INSTANCE = it }
             }
         }
     }

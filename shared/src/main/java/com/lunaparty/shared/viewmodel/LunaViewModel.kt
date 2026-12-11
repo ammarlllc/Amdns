@@ -2,6 +2,7 @@ package com.lunaparty.shared.viewmodel
 
 import android.app.Activity
 import android.content.Context
+import android.net.Uri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
@@ -9,7 +10,9 @@ import com.lunaparty.shared.core.AntiSpamFilter
 import com.lunaparty.shared.core.AuthAccountSession
 import com.lunaparty.shared.core.BillingUiState
 import com.lunaparty.shared.core.GooglePlayBillingManager
+import com.lunaparty.shared.core.GoogleSignInAttempt
 import com.lunaparty.shared.core.LiveMicAudioEngine
+import com.lunaparty.shared.core.MediaStorageHelper
 import com.lunaparty.shared.core.SessionAuthManager
 import com.lunaparty.shared.core.VoiceGenderVerifier
 import com.lunaparty.shared.core.VoicePackAudioManager
@@ -99,6 +102,7 @@ class LunaViewModel(
     private val _sessionUid = MutableStateFlow<String?>(null)
     private val _pendingSession = MutableStateFlow<AuthAccountSession?>(null)
     private val _isAuthLoading = MutableStateFlow(true)
+    private val _isSigningIn = MutableStateFlow(false)
     private val _uiMessage = MutableStateFlow<String?>(null)
     val uiMessage: StateFlow<String?> = _uiMessage.asStateFlow()
 
@@ -218,35 +222,57 @@ class LunaViewModel(
     }
 
     val isAuthLoading: StateFlow<Boolean> = _isAuthLoading.asStateFlow()
+    val isSigningIn: StateFlow<Boolean> = _isSigningIn.asStateFlow()
     val pendingSessionState: StateFlow<AuthAccountSession?> = _pendingSession.asStateFlow()
 
     fun emitMessage(msg: String?) {
         _uiMessage.value = msg
     }
 
-    fun signInWithGoogle(activityContext: Context) {
+    fun signInWithGoogle(
+        activityContext: Context,
+        onNeedsSystemGooglePicker: () -> Unit = {}
+    ) {
         viewModelScope.launch {
-            _isAuthLoading.value = true
-            val res = authManager.signInWithGoogle(activityContext)
+            _isSigningIn.value = true
+            when (val attempt = authManager.attemptGoogleSignIn(activityContext)) {
+                is GoogleSignInAttempt.Success -> {
+                    handleSignedInSession(attempt.session)
+                }
+                GoogleSignInAttempt.NeedsSystemAccountPicker -> {
+                    onNeedsSystemGooglePicker()
+                }
+                is GoogleSignInAttempt.Failed -> {
+                    emitMessage(attempt.message)
+                }
+            }
+            _isSigningIn.value = false
+        }
+    }
+
+    fun completeSystemGoogleAccountSignIn(accountEmail: String) {
+        viewModelScope.launch {
+            _isSigningIn.value = true
+            val res = authManager.completeGoogleAccountFromSystemPicker(accountEmail)
             res.onSuccess { session ->
                 handleSignedInSession(session)
             }.onFailure { err ->
-                emitMessage(err.message ?: "Google Sign-In canceled or failed.")
+                emitMessage(err.message ?: "Google Sign-In failed.")
             }
-            _isAuthLoading.value = false
+            _isSigningIn.value = false
         }
     }
 
     fun signInWithEmail(email: String, password: String, displayName: String, isSignUp: Boolean) {
         viewModelScope.launch {
-            _isAuthLoading.value = true
+            _isSigningIn.value = true
             val res = authManager.signInWithEmail(email, password, displayName, isSignUp)
             res.onSuccess { session ->
                 handleSignedInSession(session)
             }.onFailure { err ->
                 emitMessage(err.message ?: "Sign-In failed.")
             }
-            _isAuthLoading.value = false
+            _isSigningIn.value = false
         }
     }
 
@@ -352,6 +378,9 @@ class LunaViewModel(
     }
 
     // Discovery & Profiles
+    fun persistPickedMedia(uri: Uri, prefix: String = "media"): Pair<String, String> =
+        MediaStorageHelper.persistPickedMedia(appContext, uri, prefix)
+
     fun updateMyProfile(displayName: String, bio: String, avatarUrl: String, age: Long) {
         val me = currentUserState.value ?: return
         viewModelScope.launch {
@@ -364,6 +393,82 @@ class LunaViewModel(
                 )
             )
             emitMessage("Profile updated.")
+        }
+    }
+
+    fun updateFullProfile(updatedProfile: UserProfile) {
+        val me = currentUserState.value ?: return
+        viewModelScope.launch {
+            repository.saveUserProfile(
+                me.copy(
+                    displayName = updatedProfile.displayName.trim().ifBlank { me.displayName },
+                    age = updatedProfile.age.coerceIn(18L, 80L),
+                    bio = updatedProfile.bio.trim(),
+                    avatarUrl = updatedProfile.avatarUrl.trim(),
+                    coverPhotos = updatedProfile.coverPhotos,
+                    privateAlbum = updatedProfile.privateAlbum,
+                    profileTags = updatedProfile.profileTags,
+                    voiceIntroUrl = updatedProfile.voiceIntroUrl,
+                    heightCm = updatedProfile.heightCm.trim(),
+                    weightKg = updatedProfile.weightKg.trim(),
+                    fieldOfWork = updatedProfile.fieldOfWork.trim(),
+                    occupation = updatedProfile.occupation.trim(),
+                    nationality = updatedProfile.nationality.trim().ifBlank { "Pakistan" },
+                    currentAddress = updatedProfile.currentAddress.trim().ifBlank { "Pakistan" },
+                    birthday = updatedProfile.birthday.trim()
+                )
+            )
+            emitMessage("Profile updated!")
+        }
+    }
+
+    fun addGalleryPhoto(uriString: String, isPrivateAlbum: Boolean) {
+        val me = currentUserState.value ?: return
+        if (uriString.isBlank()) return
+        viewModelScope.launch {
+            val updated = if (isPrivateAlbum) {
+                me.copy(privateAlbum = (me.privateAlbum + uriString).distinct().take(12))
+            } else {
+                me.copy(coverPhotos = (me.coverPhotos + uriString).distinct().take(10))
+            }
+            repository.saveUserProfile(updated)
+            emitMessage(if (isPrivateAlbum) "Added to Private album." else "Cover photo added.")
+        }
+    }
+
+    fun removeGalleryPhoto(uriString: String, isPrivateAlbum: Boolean) {
+        val me = currentUserState.value ?: return
+        viewModelScope.launch {
+            val updated = if (isPrivateAlbum) {
+                me.copy(privateAlbum = me.privateAlbum.filterNot { it == uriString })
+            } else {
+                me.copy(coverPhotos = me.coverPhotos.filterNot { it == uriString })
+            }
+            repository.saveUserProfile(updated)
+        }
+    }
+
+    fun addProfileTag(tag: String) {
+        val me = currentUserState.value ?: return
+        val cleaned = tag.trim().take(24)
+        if (cleaned.isBlank() || me.profileTags.size >= 10) return
+        viewModelScope.launch {
+            repository.saveUserProfile(me.copy(profileTags = (me.profileTags + cleaned).distinct().take(10)))
+        }
+    }
+
+    fun removeProfileTag(tag: String) {
+        val me = currentUserState.value ?: return
+        viewModelScope.launch {
+            repository.saveUserProfile(me.copy(profileTags = me.profileTags.filterNot { it == tag }))
+        }
+    }
+
+    fun saveVoiceIntro(fileUri: String) {
+        val me = currentUserState.value ?: return
+        viewModelScope.launch {
+            repository.saveUserProfile(me.copy(voiceIntroUrl = fileUri))
+            emitMessage("Voice intro saved!")
         }
     }
 
@@ -555,6 +660,10 @@ class LunaViewModel(
         pendingGooglePackage = pkg
         billingManager.queryCoinProducts(coinPackagesState.value)
         billingManager.launchPurchase(activity, pkg)
+    }
+
+    fun clearBillingStatus() {
+        billingManager.clearStatus()
     }
 
     fun submitOfflineTransferReceipt(pkg: CoinPackage, method: String, referenceCode: String) {
